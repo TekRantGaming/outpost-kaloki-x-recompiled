@@ -1,0 +1,386 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "TekRantGaming/outpost-kaloki-x-recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Outpost Kaloki X package from Xbox Live Arcade.",
+      "help": "On your console's drive: Content/0000000000000000/584107DB/000D0000. Pick the file inside that folder.",
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584107DB"
+        ]
+      }
+    },
+    {
+      "id": "update",
+      "label": "Title Update 2 for Outpost Kaloki X.",
+      "help": "On your console's drive: Content/0000000000000000/584107DB/000B0000. The port is built on this update, so the game needs it.",
+      "role": "update",
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584107DB"
+        ]
+      },
+      "sha256": "d6165d8a5efe0b014f92d50c3b0058d6cb7a77da71282217197fde1693ed46f4"
+    },
+    {
+      "id": "dlc1",
+      "label": "Bounty Hunter Scenario (DLC)",
+      "help": "Any of the five scenario packs, in any order: Content/0000000000000000/584107DB/00000002.",
+      "role": "dlc",
+      "optional": true,
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584107DB"
+        ]
+      }
+    },
+    {
+      "id": "dlc2",
+      "label": "Challenge of the Gods Scenario (DLC)",
+      "role": "dlc",
+      "optional": true,
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584107DB"
+        ]
+      }
+    },
+    {
+      "id": "dlc3",
+      "label": "Fireworks Scenario (DLC)",
+      "role": "dlc",
+      "optional": true,
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584107DB"
+        ]
+      }
+    },
+    {
+      "id": "dlc4",
+      "label": "Love Story Scenario (DLC)",
+      "role": "dlc",
+      "optional": true,
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584107DB"
+        ]
+      }
+    },
+    {
+      "id": "dlc5",
+      "label": "The Swarm Scenario (DLC)",
+      "role": "dlc",
+      "optional": true,
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584107DB"
+        ]
+      }
+    }
+  ],
+  "prepare": {
+    "program": [
+      "outpost_kaloki_x_launcher.exe",
+      "OutpostKalokiX-x86_64.AppImage"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}",
+      "--update={input:update}",
+      "--dlc1={input:dlc1}",
+      "--dlc2={input:dlc2}",
+      "--dlc3={input:dlc3}",
+      "--dlc4={input:dlc4}",
+      "--dlc5={input:dlc5}"
+    ],
+    "label": "Your game, its title update and DLC, then the shaders for your graphics card",
+    "done": [
+      "{data}/outpost_kaloki_x_recompiled.prepared"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": [
+      "outpost_kaloki_x_launcher.exe",
+      "OutpostKalokiX-x86_64.AppImage"
+    ],
+    "args": [
+      "--play"
+    ]
+  },
+  "saves": [
+    "{data}/games/outpost_kaloki_x/user",
+    "{data}/games/outpost_kaloki_x/outpost_kaloki_x.toml"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{data}/games/outpost_kaloki_x/outpost_kaloki_x.toml"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window",
+      "help": "Fullscreen fills your screen. Windowed opens the game in a window.",
+      "choices": [
+        {
+          "label": "Fullscreen",
+          "set": {
+            "fullscreen": "true"
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "fullscreen": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "false"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "What the game draws at. 720p is the console's own; 1440p is sharp on a 1080p screen; 4K needs a fast graphics card.",
+      "choices": [
+        {
+          "label": "720p",
+          "set": {
+            "resolution_scale": "1"
+          }
+        },
+        {
+          "label": "1440p",
+          "set": {
+            "resolution_scale": "2"
+          }
+        },
+        {
+          "label": "4K",
+          "set": {
+            "resolution_scale": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution_scale": "1"
+      }
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame rate",
+      "help": "The game keeps the same speed at any frame rate.",
+      "choices": [
+        {
+          "label": "30",
+          "set": {
+            "okx_frame_rate": "30"
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "okx_frame_rate": "60"
+          }
+        },
+        {
+          "label": "120",
+          "set": {
+            "okx_frame_rate": "120"
+          }
+        },
+        {
+          "label": "144",
+          "set": {
+            "okx_frame_rate": "144"
+          }
+        },
+        {
+          "label": "No limit",
+          "set": {
+            "okx_frame_rate": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "okx_frame_rate": "60"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "help": "Waits for your screen's refresh, so the picture never tears.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "vsync": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "vsync": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "vsync": "true"
+      }
+    },
+    {
+      "id": "invert_y",
+      "label": "Invert camera",
+      "group": "Controls",
+      "help": "Turns the camera stick round up and down.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "okx_invert_y": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "okx_invert_y": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "okx_invert_y": "false"
+      }
+    },
+    {
+      "id": "vibration",
+      "label": "Vibration",
+      "group": "Controls",
+      "help": "How strongly your controller rumbles.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "okx_vibration": "0"
+          }
+        },
+        {
+          "label": "Half",
+          "set": {
+            "okx_vibration": "50"
+          }
+        },
+        {
+          "label": "Full",
+          "set": {
+            "okx_vibration": "100"
+          }
+        }
+      ],
+      "defaults": {
+        "okx_vibration": "100"
+      }
+    }
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{data}/games/outpost_kaloki_x/game"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/games/outpost_kaloki_x/user"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/games/outpost_kaloki_x/logs"
+      }
+    ],
+    "cache": [
+      {
+        "path": "{data}/games/outpost_kaloki_x/cache"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves",
+      "help": "Your station saves and your achievements.",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Logs",
+      "help": "The game's logs, for bug reports.",
+      "open": "logs"
+    },
+    {
+      "id": "shaders",
+      "label": "Shader cache",
+      "help": "Shaders the game has built. Clearing only helps if graphics look wrong after an update.",
+      "clear": "cache/shaders"
+    }
+  ],
+  "exit_codes": {
+    "3": "The game needs its Title Update 2. Set it up again and pick the update.",
+    "4": "The game's files are missing. Set it up again on the game's page.",
+    "5": "The game could not be started. Install it again from the game's page."
+  },
+  "system": {
+    "windows": {
+      "version": "10"
+    },
+    "linux": {
+      "glibc": "2.35"
+    }
+  }
+}
