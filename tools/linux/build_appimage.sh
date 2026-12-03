@@ -49,7 +49,7 @@ done
 cp -L "$SDK/libSDL3.so.0" "$APPDIR/usr/bin/"
 copy_deps "$APPDIR/usr/bin/outpost_kaloki_x"
 for f in "$APPDIR/usr/bin/"lib*.so*; do copy_deps "$f"; done
-if [ -d "$ROOT/okx/shaders" ]; then cp -r "$ROOT/okx/shaders" "$APPDIR/usr/bin/shaders"; fi
+if [ -d "$ROOT/okx/shaders/vulkan" ]; then cp -r "$ROOT/okx/shaders/vulkan" "$APPDIR/usr/bin/shaders"; fi
 strip --strip-unneeded "$APPDIR/usr/bin/outpost_kaloki_x_launcher" "$APPDIR/usr/bin/outpost_kaloki_x" "$APPDIR/usr/bin/"*.so* 2>/dev/null || true
 chmod 755 "$APPDIR/usr/bin/"*
 # The SDK needs a recent C++ runtime (GLIBCXX_3.4.32); bundled for older systems, used only there (AppRun).
@@ -95,6 +95,12 @@ if [ -n "$APPIMAGE" ] && [ "${OKX_APPIMAGE_COPY:-1}" != 0 ] && [ -z "$RECOMPLAUN
 fi
 # Unpacked (the tarball, or RecompLauncher's install), the folder itself is the AppDir: the portable data goes in it.
 [ -n "$APPDIR" ] || export APPDIR="$HERE"
+# The graphics driver's own shader cache (Mesa, NVIDIA) goes in the portable folder too, not ~/.cache.
+if [ -n "$RECOMPLAUNCHER_DATA" ]; then DATA="$RECOMPLAUNCHER_DATA"
+elif [ -n "$APPIMAGE" ]; then DATA="$(dirname "$APPIMAGE")/OutpostKalokiX"
+else DATA="$APPDIR/OutpostKalokiX"; fi
+[ -n "$MESA_SHADER_CACHE_DIR" ] || export MESA_SHADER_CACHE_DIR="$DATA/cache/driver"
+[ -n "$__GL_SHADER_DISK_CACHE_PATH" ] || export __GL_SHADER_DISK_CACHE_PATH="$DATA/cache/driver"
 LIBS="$HERE/usr/bin"
 # The bundled C++ runtime only when the system's is older than the one the game needs; a newer system copy is kept
 # for the graphics drivers.

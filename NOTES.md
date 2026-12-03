@@ -1,9 +1,46 @@
 # Outpost Kaloki X: Xbox 360 static recompilation
 
-Toolchain: [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) v0.10.0 (prebuilt, in `tools/rexglue/win-amd64`).
+Toolchain: [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) v0.12.0 (prebuilt, in `tools/rexglue/win-amd64`; Linux in `linux-amd64`).
 Build: VS 2022 Build Tools (clang 19.1.5 works despite the docs asking for 20), CMake 4.4.3, Ninja 1.13.2.
 
 **Status (2026-10-04): builds and boots to the title screen** with D3D12 rendering and SDL audio.
+
+## v2.0 (2026-12): ReXGlue SDK v0.12.0, TRG Launcher v3, RecompLauncher
+
+The sections after this one are the v1.x notes; where they disagree, this one is current.
+
+- **SDK v0.12.0** (`TitleApp`, `SettingsRegistry`). The launcher still writes the flat v1 keys (`vsync`,
+  `resolution_scale`, `okx_frame_rate`...): `okx/src/settings.cpp` aliases them to the v0.12 names, so old
+  `outpost_kaloki_x.toml` files keep working and are not rewritten. Port defaults (full licence, windowed, cache in
+  `{app.root}/cache`, synchronous shader compilation, no submit at primary buffer end, 1280x720 video mode) are set in
+  the title layer. The SDK loads its modules (`rex*.dll` / `librex*.so`) from beside the program at run time, so every
+  one must ship: `ldd` does not show them (tools/linux/build_appimage.sh lists them).
+- **Launcher**: `launcher/` builds TRG Launcher v3 (`third_party/trg-launcher`, branch `portable-and-recomplauncher`)
+  with this game's facts in `launcher/src/project.cpp`: base package (0.0.1.1, SHA1 `ADC98D32...`), Title Update 2
+  (0.0.2.1, required), the five scenario packs (optional), shader preparing, portable mode, the RecompLauncher entry
+  points, and the projects row (1943 Reborn and King Kong pinned first, the rest shuffled each start).
+- **Title update**: the `.xexp` has no execution info (0x40006), only the delta patch descriptor 0x5FF (target
+  0.0.2.1, source 0.0.1.1); the launcher's `ReadXexInfo` reads that.
+- **Portable**: the launcher, the game and all they write (game files, add-ons, settings, saves, logs, shader and
+  driver caches) stay in the unzipped folder. Linux: in `OutpostKalokiX` beside the AppImage, or inside the unpacked
+  folder; AppRun points `MESA_SHADER_CACHE_DIR` and `__GL_SHADER_DISK_CACHE_PATH` there too.
+- **Shaders**: `okx/src/shader_prepare.cpp` runs the game hidden after setup until the shipped pipeline list
+  (`okx/shaders/<api>`) is built. D3D12 and Vulkan use the same `584107DB.xsh` name with different header versions
+  and each wipes the other's, so the lists are per API: `d3d12` ships in the Windows zip, `vulkan` in the AppImage.
+  The game draws very few shaders (it is 2D), so the lists are small (19 pipelines). An empty store is marked done
+  after 60 frames, any store after 600.
+- **RecompLauncher**: `recomplauncher.json` (validated against the schema). Prepare runs the launcher with
+  `--prepare --game= --update= --dlc1..5=`, which installs, builds shaders and writes
+  `{data}/outpost_kaloki_x_recompiled.prepared`; `--play` starts the game and returns its exit code (4 not
+  installed, 5 could not start). Everything goes in `RECOMPLAUNCHER_DATA`.
+- **Test aids** (`OKX_DEV_INPUT` scripted input, `OKX_DUMP_IMAGE`) exist only in RelWithDebInfo builds
+  (`OKX_DEV_AIDS`); the release scripts refuse a build that has them.
+- **Releases**: `tools\make_release.ps1 -Version X` writes `dist\vX\` (players zip, plus `packages\` for the
+  `packages-vX` release the launcher updates from, never marked latest); `tools/linux/build_linux.sh` and
+  `tools/linux/build_appimage.sh X <appimagetool>` write the AppImage and tarball. VirusTotal before publishing.
+- **Tested**: Windows (RecompLauncher route and the launcher's own install, all 5 packs, shipped d3d12 list loads),
+  WSL (llvmpipe), ROG Ally on Bazzite (RADV: 19 Vulkan pipelines prepared, steady 60 fps, nothing written outside the
+  data folder).
 
 ## Game
 - Package: XBLA STFS `LIVE` file (supply your own dump)

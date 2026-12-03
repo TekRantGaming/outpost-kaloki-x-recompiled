@@ -28,7 +28,7 @@ target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_VERSION="${PROJEC
   OKX_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (OKX_DEV_INPUT, OKX_DUMP_IMAGE) in test builds only
 
 if(WIN32)
-  add_executable(outpost_kaloki_x WIN32 src/main.cpp)
+  add_executable(outpost_kaloki_x WIN32 src/main.cpp src/game.rc)
 else()
   add_executable(outpost_kaloki_x src/main.cpp)
   # Libraries shipped beside the program (AppImage, tarball, RecompLauncher's unpacked folder).
@@ -37,3 +37,7 @@ endif()
 rexglue_setup_target(outpost_kaloki_x)
 target_link_libraries(outpost_kaloki_x PRIVATE outpost_kaloki_x_common)
 target_compile_definitions(outpost_kaloki_x PRIVATE OKX_VERSION="${PROJECT_VERSION}" OKX_DEV_AIDS=$<CONFIG:RelWithDebInfo>)
+string(REPLACE "." "," _okx_commas "${PROJECT_VERSION}")
+if(WIN32)
+  set_source_files_properties(src/game.rc PROPERTIES COMPILE_DEFINITIONS "OKX_VERSION_COMMAS=${_okx_commas},0")
+endif()

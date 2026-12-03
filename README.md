@@ -29,19 +29,19 @@
 <td width="33%" valign="top">
 
 **Up to 8K**<br>
-Render at up to 7680 x 4320, with presets from Supersample to Ultra Performance that match your screen.
+Draw the game at 2x (1440p), 3x (4K) or up to 6x (8K), with FXAA and up to 16x texture filtering.
 
 </td>
 <td width="33%" valign="top">
 
 **60 fps and beyond**<br>
-The Xbox 360 version ran at 30 fps. Pick 60, 120, 144, 165, 240 or unlimited, and the game still runs at its normal speed.
+The Xbox 360 version ran at 30 fps. Pick 60, 120, 144 or unlimited, and the game still runs at its normal speed.
 
 </td>
 <td width="33%" valign="top">
 
-**Xbox 360 style achievements**<br>
-A pop-up with a sound every time you unlock one, just like the console. Choose the sound in the launcher.
+**All five scenario packs**<br>
+Install the Bounty Hunter, Challenge of the Gods, Fireworks, Love Story and Swarm packs from your own copies: none, some or all.
 
 </td>
 </tr>
@@ -60,8 +60,8 @@ Invert the camera, change its speed, set a deadzone, remap any button, adjust vi
 </td>
 <td valign="top">
 
-**Ready to play**<br>
-Unzip, run, and install the game from your own package in the launcher. Updates arrive with one click.
+**Portable, and no stutter**<br>
+Everything stays in the folder you unzip it to. The game's shaders are built once at setup, so it never pauses for a new effect.
 
 </td>
 </tr>
@@ -85,100 +85,27 @@ Until now the only way to play it was on an Xbox 360 or an emulator. This port k
 
 ## The launcher
 
-Everything is set up before the game starts. The launcher uses art from your own copy of the game: its icon, its achievement pictures and its title screen. Settings are saved to a plain text file, `outpost_kaloki_x.toml`, next to the game.
+Version 2.0 comes with the TekRantGaming launcher v3, made for a controller as much as a mouse. It sets the game up from your own files, keeps it updated and holds every setting.
 
-<table>
-<tr>
-<td width="55%"><img src="docs/images/launcher-play.jpg" alt="Play page"></td>
-<td valign="middle">
+<div align="center">
+<img src="docs/images/launcher-home.jpg" alt="The launcher's home screen" width="100%">
+</div>
 
-### Play
-- **Install the game** straight from your Xbox Live Arcade package, with a progress bar
-- Checks the file really is Outpost Kaloki X, and the right version of it
-- Play the **full game** or the **trial**
-- Turn the launcher off and **hold Shift** at start to bring it back
+- **Set up** walks you through it: pick your game package, the title update and any scenario packs. Each file is checked, so a wrong or damaged one is caught before anything is installed.
+- **Shaders** are built straight after setup, so the game never stops to build one while you play.
+- **Settings**: windowed or fullscreen, resolution, frame rate, VSync, anti-aliasing, texture filtering, controller options, button remapping, keyboard and mouse keys, and achievements.
+- **Saves and install**: open your save, game and log folders, back up saves, add or remove scenario packs, or reinstall.
+- **Add to Steam** puts the game in your Steam library with its art, for Big Picture and Steam Deck style devices.
+- **Updates**: the launcher checks this repository's releases when it opens and updates itself and the game, keeping your game files, settings and saves.
+- **More from TekRantGaming**: the other ports, with their pages one click away.
 
-</td>
-</tr>
-<tr>
-<td valign="middle">
+### Fully portable
 
-### Display
-- **Windowed** or **fullscreen**
-- **Window size** that fits your screen
-- **Choose the monitor**
-- **VSync** on or off (off works great with G-Sync and FreeSync)
-- **Keep 16:9** with borders (at any window size), or **stretch** to fill
+Nothing is written to AppData, Documents, `~/.config` or `~/.cache`. The launcher, the game, your game files, settings, saves, logs and shader caches all live in the folder you unzipped (on Linux, in an `OutpostKalokiX` folder beside the AppImage). Move or copy the folder and everything comes with it; delete it and nothing is left behind.
 
-</td>
-<td width="55%"><img src="docs/images/launcher-display.jpg" alt="Display page"></td>
-</tr>
-<tr>
-<td><img src="docs/images/launcher-graphics.jpg" alt="Graphics page"></td>
-<td valign="middle">
+### RecompLauncher
 
-### Graphics
-- **Render quality** presets: Supersample, Native, Quality, Balanced, Performance and Ultra Performance, each showing the real resolution for your screen
-- **Custom resolution** from 1x (720p) to 6x (8K)
-- **FXAA** and **FXAA Extreme**
-- Real **2x MSAA**
-- **Texture filtering** up to 16x
-- **Shader preparing**: a short pause the first time an effect appears, or no pause with effects briefly missing
-
-</td>
-</tr>
-<tr>
-<td valign="middle">
-
-### Gameplay
-- **Frame rate**: 30, 60, 120, 144, 165, 240 or unlimited
-- **Frame counter** in the corner, toggled with <kbd>F2</kbd>
-- **Language**
-
-</td>
-<td><img src="docs/images/launcher-gameplay.jpg" alt="Gameplay page"></td>
-</tr>
-<tr>
-<td><img src="docs/images/launcher-controls.jpg" alt="Controls page"></td>
-<td valign="middle">
-
-### Controls
-- **Invert the camera** left/right and up/down, separately
-- **Camera speed** from 25% to 300%
-- **Stick deadzone** to stop drift
-- **Vibration** on or off, with a strength slider
-- **Remap any button** on your controller
-- **Keyboard and mouse** play: click a control, press a key
-
-</td>
-</tr>
-<tr>
-<td valign="middle">
-
-### Achievements
-- All **12 achievements** with their pictures, descriptions and gamerscore
-- See which ones you have **unlocked**
-- Turn **pop-ups** and their **sound** on or off, set the volume
-- **Pick the sound**: the built-in chime or any `.wav` you put in the `sounds` folder
-- A **test button** to see and hear it
-- A bonus **Welcome** achievement the first time you play
-
-</td>
-<td><img src="docs/images/launcher-achievements.jpg" alt="Achievements page"></td>
-</tr>
-<tr>
-<td><img src="docs/images/launcher-about.jpg" alt="About page"></td>
-<td valign="middle">
-
-### About
-- **Updates**: the launcher checks GitHub for a new version when it opens and updates with one click, keeping your game files, settings and saves
-- Open your **save folder**, **game folder** or **settings file** in one click
-- **Reset** every setting
-- Refresh the launcher's title screen art
-
-</td>
-</tr>
-</table>
+This port also works with [RecompLauncher](https://recomplauncher.com). It reads `recomplauncher.json` from the release: RecompLauncher asks for your game package, title update and scenario packs, the port installs them and builds its shaders, and RecompLauncher starts the game and shows its settings. Everything then lives in RecompLauncher's own folder for the game.
 
 ## In game
 
@@ -209,61 +136,55 @@ Everything is set up before the game starts. The launcher uses art from your own
 | | Xbox 360 | PC port |
 | --- | :---: | :---: |
 | Resolution | 1280 x 720 | up to 7680 x 4320 |
-| Frame rate | 30 fps | 30 to 240 fps, or unlimited |
-| Anti-aliasing | none | FXAA, 2x MSAA |
+| Frame rate | 30 fps | 30 to 144 fps, or unlimited |
+| Anti-aliasing | none | FXAA |
 | Texture filtering | basic | up to 16x |
-| Display | TV | windowed or fullscreen, any monitor |
+| Display | TV | windowed or fullscreen |
 | Controls | Xbox 360 controller | any controller, remapping, keyboard and mouse |
 | Camera | fixed | inverted axes, speed, deadzone |
-| Achievement pop-ups | console | Xbox 360 style, with your choice of sound |
+| Scenario packs | bought on Xbox Live | from your own copies |
 | Full game | bought on Xbox Live | unlocked |
-
-### Hotkeys
-
-| Key | Action |
-| --- | --- |
-| <kbd>F2</kbd> | frame counter |
-| <kbd>F3</kbd> | performance overlay |
-| <kbd>F7</kbd> | achievements overlay |
-| <kbd>Shift</kbd> while starting | open the launcher |
 
 ## Getting started
 
-**You need:** Windows 10 or 11 (64-bit) and a graphics card with DirectX 12, **or** 64-bit Linux with Vulkan, plus your own Outpost Kaloki X Xbox Live Arcade package, this exact release:
+**You need:** Windows 10 or 11 (64-bit) and a graphics card with DirectX 12, **or** 64-bit Linux with Vulkan (glibc 2.38 or newer: Ubuntu 24.04, Fedora 39, SteamOS 3.6, Bazzite and later), plus your own copies of:
 
-| | |
-| --- | --- |
-| Title ID | `584107DB` (Xbox Live Arcade, content type `000D0000`) |
-| Package size | 21,557,248 bytes (the file with no extension from your Xbox 360 or emulator content folder) |
-| Game version | `default.xex` 0.0.1.1 (2005-11-04), 3,252,224 bytes, CRC32 `CCB0ACE9` |
+| | Required | What it is |
+| --- | :---: | --- |
+| Outpost Kaloki X | yes | the Xbox Live Arcade package, title ID `584107DB`, game version 0.0.1.1 (21,557,248 bytes) |
+| Title Update 2 | yes | the game's update to version 0.0.2.1 |
+| Scenario packs | no | Bounty Hunter, Challenge of the Gods, Fireworks, Love Story, The Swarm: any of them |
 
-The launcher checks both and tells you if your package is a different version.
+The launcher checks every file and tells you if one is not the right one.
 
-1. Download **OutpostKalokiX-v...-windows-x64.zip** from the [latest release](https://github.com/TekRantGaming/outpost-kaloki-x-recompiled/releases/latest) and unzip it anywhere.
-2. Run **outpost_kaloki_x.exe**. The launcher opens.
-3. On the **Play** page click **Install from package...** and pick your package. Its files are copied into a `game` folder next to the program.
-4. Press **PLAY**.
+1. Download **OutpostKalokiX-v...-windows-x64.zip** from the [latest release](https://github.com/TekRantGaming/outpost-kaloki-x-recompiled/releases/latest) and unzip it anywhere you can write to (not Program Files).
+2. Run **outpost_kaloki_x_launcher.exe**.
+3. Press **Set up** and pick your game package, the title update and any scenario packs. The launcher installs them and builds the shaders.
+4. Press **Play**.
 
-**Linux:** download **OutpostKalokiX-v...-linux-x86_64.AppImage** instead, make it executable (right-click > Properties > Permissions, or `chmod +x`), run it and install from your package the same way. The game files, settings and logs go next to the AppImage.
+**Linux:** download **OutpostKalokiX-v...-linux-x86_64.AppImage**, make it executable (right-click > Properties > Permissions, or `chmod +x`) and run it. Set up works the same way. A `.tar.xz` of the same files is there too, for anyone who prefers a plain folder (run `AppRun` in it).
 
-**Updates:** when the launcher opens it checks this repository's releases and offers new versions (About page: **Updates**). Your game files, saves and settings are kept.
-
-**No game files are included.** The download is only the port: the game's files come from your own package.
+**No game files are included.** The download is only the port: the game's files come from your own copies.
 
 <details>
 <summary><b>Building by hand (for developers)</b></summary>
 
 ```powershell
 .\setup.ps1 -Package "C:\path\to\Outpost Kaloki X"   # downloads the SDK, unpacks your game, translates the code
-okx\build.bat okx-release                             # compiles
-.\tools\package_windows.ps1 -Version v1.1.0           # optional: the release zip in dist\
+okx\build.bat okx-release                             # the game
+launcher\build.bat Release                            # the launcher
+.\tools\make_release.ps1 -Version 2.0.0               # the release zips in dist\v2.0.0
 ```
 
-`Build Outpost Kaloki X.bat` does the first two steps in one go, installing the build tools if needed. For Linux, run `tools/build_appimage.sh v1.1.0` in Linux or WSL after `setup.ps1`.
+For Linux, in Linux or WSL after `setup.ps1`: `tools/linux/build_linux.sh`, then `tools/linux/build_appimage.sh 2.0.0 <appimagetool>`.
 
-The finished game is in `okx\out\build\okx-release`. Point it at your game files with `--game_data_root`, or copy them into a `game` folder next to the exe. Technical notes on every fix are in [NOTES.md](NOTES.md).
+The game builds into `okx\out\build\okx-release` and the launcher into `launcher\build`. Technical notes on every fix are in [NOTES.md](NOTES.md).
 
 </details>
+
+## Community
+
+Bug reports, news and test builds: [join the TekRantGaming Discord](https://discord.gg/8eakYSvBZS).
 
 ## Credits
 

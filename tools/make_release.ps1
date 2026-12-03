@@ -38,7 +38,7 @@ $parts = @(
      Protect = @('games', 'cache', 'save-backups', 'outpost_kaloki_x_recompiled.txt', 'outpost_kaloki_x_recompiled.prepared') },
   @{ Folder = 'OutpostKalokiXGame'; Id = 'outpost_kaloki_x';
      Files = @(Get-ChildItem $gameBuild -File | Where-Object { $_.Extension -in '.exe', '.dll' -and $_.Name -notmatch '^TracyClient' } | ForEach-Object FullName);
-     Shaders = Join-Path $root 'okx\shaders';
+     Shaders = Join-Path $root 'okx\shaders\d3d12';
      Protect = @('game', 'addons', 'addons.toml', 'user', 'cache', 'logs', 'outpost_kaloki_x.toml', 'shader-progress.txt') }
 )
 foreach ($p in $parts) { foreach ($f in $p.Files) { if (-not (Test-Path $f)) { throw "$f is missing: build it first" } } }
@@ -83,7 +83,8 @@ $dest = Join-Path $players 'OutpostKalokiX\games\outpost_kaloki_x'
 New-Item -ItemType Directory -Force $dest | Out-Null
 Copy-Item (Join-Path $unpack 'OutpostKalokiXGame\*') $dest -Recurse
 $playersZip = Join-Path $top "OutpostKalokiX-v$Version-windows-x64.zip"
-Compress-Archive (Join-Path $players 'OutpostKalokiX') $playersZip
+& python.exe (Join-Path $PSScriptRoot 'zip_folder.py') (Join-Path $players 'OutpostKalokiX') $playersZip
+if ($LASTEXITCODE -ne 0) { throw 'zipping the players release failed' }
 "{0,-52} {1,6:N1} MB  (players: the launcher and the game)" -f (Split-Path -Leaf $playersZip), ((Get-Item $playersZip).Length / 1MB)
 
 # One SHA256SUMS.txt per release, two spaces between hash and name, Windows line ends.
