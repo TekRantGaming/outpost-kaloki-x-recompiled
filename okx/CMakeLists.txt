@@ -24,7 +24,8 @@ set(OKX_HOST_SOURCES
 )
 add_library(outpost_kaloki_x_common OBJECT ${OKX_HOST_SOURCES})
 rexglue_setup_host_library(outpost_kaloki_x_common)
-target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_VERSION="${PROJECT_VERSION}"
+  OKX_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (OKX_DEV_INPUT, OKX_DUMP_IMAGE) in test builds only
 
 if(WIN32)
   add_executable(outpost_kaloki_x WIN32 src/main.cpp)
@@ -35,4 +36,4 @@ else()
 endif()
 rexglue_setup_target(outpost_kaloki_x)
 target_link_libraries(outpost_kaloki_x PRIVATE outpost_kaloki_x_common)
-target_compile_definitions(outpost_kaloki_x PRIVATE OKX_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(outpost_kaloki_x PRIVATE OKX_VERSION="${PROJECT_VERSION}" OKX_DEV_AIDS=$<CONFIG:RelWithDebInfo>)

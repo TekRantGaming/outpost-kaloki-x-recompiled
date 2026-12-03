@@ -82,7 +82,7 @@ trg::launcher3::ProjectConfig OutpostKalokiX() {
   static const std::string art = std::string(kRaw) + "outpost-kaloki-x-recompiled/main/docs/steam/";
   static const std::string cover = art + "cover.png", hero = art + "hero.png", logo = art + "logo.png";
   GameInfo game = {
-      "outpost_kaloki_x", "Outpost Kaloki X", "outpost_kaloki_x.exe", "OutpostKalokiX", 0x584107DB,
+      "outpost_kaloki_x", "Outpost Kaloki X", "outpost_kaloki_x.exe", "OutpostKalokiXGame", 0x584107DB,
       ImVec4(0.42f, 0.74f, 0.30f, 1.0f), "Run a space station for the strangest customers in the galaxy.",
       InstallSource::kPackage, 584107, cover.c_str(), hero.c_str(), logo.c_str(),
       "0.0.1.1", "184E782DEB7F52EC476A563C6BB17BC8B451259A58", "21,557,248 bytes",

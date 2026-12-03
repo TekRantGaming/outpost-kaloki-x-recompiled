@@ -13,6 +13,8 @@
 [<img src="https://img.shields.io/badge/Download-Windows-8bd550?style=for-the-badge&logo=windows&logoColor=white&labelColor=07101f" alt="Download for Windows" height="40">](https://github.com/TekRantGaming/outpost-kaloki-x-recompiled/releases/latest)
 &nbsp;
 [<img src="https://img.shields.io/badge/Download-Linux%20AppImage-00acc1?style=for-the-badge&logo=linux&logoColor=white&labelColor=07101f" alt="Download the Linux AppImage" height="40">](https://github.com/TekRantGaming/outpost-kaloki-x-recompiled/releases/latest)
+&nbsp;
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 <sub>The original Xbox 360 game code, translated to native PC code with the <a href="https://github.com/rexglue/rexglue-sdk">ReXGlue SDK</a>. <b>No game files included</b>: bring your own copy of the Outpost Kaloki X Xbox Live Arcade package.</sub>
 

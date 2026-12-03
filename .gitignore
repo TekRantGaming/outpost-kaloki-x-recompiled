@@ -19,3 +19,8 @@
 # Player-supplied sounds (not ours to share)
 *.wav
 /dist/
+/launcher/build/
+/launcher/build-linux/
+/launcher/*.log
+/tools/rexglue/linux-amd64/
+/dist/

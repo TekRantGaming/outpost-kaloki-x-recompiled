@@ -81,12 +81,14 @@ class OutpostKalokiXApp : public rex::app::TitleApp {
 
   rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
     // Test aid: OKX_DUMP_IMAGE=<file> writes the loaded, title updated image
-    // (0x82000000 onwards) for analysis (tools/FindMissingFuncs.cs).
+    // (0x82000000 onwards) for analysis (tools/find_missing_funcs.py). Test builds only.
+#if OKX_DEV_AIDS
     if (const char* dump = std::getenv("OKX_DUMP_IMAGE"); dump && *dump) {
       const rex::u8* image = title.GetMembase().GetBase() + kPPCImageConfig.image_base;
       std::ofstream(dump, std::ios::binary).write(reinterpret_cast<const char*>(image), kPPCImageConfig.image_size);
       REXLOG_INFO("OKX: image written to {}", dump);
     }
+#endif
     return TitleApp::OnTitleLaunch(title);
   }
 

@@ -151,7 +151,11 @@ const std::vector<DevPress>& DevScript() {
                   {"lb", 0x0100},      {"rb", 0x0200},        {"a", 0x1000},         {"b", 0x2000},
                   {"x", 0x4000},       {"y", 0x8000}};
     std::vector<DevPress> out;
+#if OKX_DEV_AIDS  // test builds only (RelWithDebInfo)
     const char* env = std::getenv("OKX_DEV_INPUT");
+#else
+    const char* env = nullptr;
+#endif
     if (!env) return out;
     const std::string s(env);
     for (size_t pos = 0; pos < s.size();) {

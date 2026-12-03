@@ -10,7 +10,8 @@
 //    place it moves, backs up and keeps through updates. On Linux the program
 //    is in {install}/usr/bin, which every update replaces.
 //  - A Linux AppImage runs from a read only mount; the SDK would fall back to
-//    ~/.config. The data goes in a folder beside the AppImage instead.
+//    ~/.config. The data goes in a folder beside the AppImage instead (or,
+//    unpacked, in the folder AppRun names as APPDIR).
 //
 // TRG Launcher always passes --app.root, which wins over both (command line).
 
@@ -39,6 +40,9 @@ std::filesystem::path PortableRoot() {
 #if !defined(_WIN32)
   if (const std::string appimage = Env("APPIMAGE"); !appimage.empty())
     return fs::path(appimage).parent_path() / "OutpostKalokiX" / "games" / "outpost_kaloki_x";
+  // Unpacked (the tarball): AppRun sets APPDIR to the folder; the data goes in it, as the launcher's does.
+  if (const std::string appdir = Env("APPDIR"); !appdir.empty())
+    return fs::path(appdir) / "OutpostKalokiX" / "games" / "outpost_kaloki_x";
 #endif
   return {};  // the SDK's default: the program's folder
 }
