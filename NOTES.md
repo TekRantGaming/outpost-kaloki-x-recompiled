@@ -255,6 +255,18 @@ there from an XBLA package); `run.bat` points at `okx\assets` instead.
   .github/release-notes.md`. There is no release workflow (the game code cannot be built on GitHub).
 - The builder (`Build Outpost Kaloki X.bat`) stays in the repo for building from source; it is not released.
 
+## Antivirus: keep the launcher exe plain (v2.0.0)
+- The first v2.0.0 launcher scored 2/55 on VirusTotal (SecureAge, Trapmine: machine learning scores; tagged
+  "obfuscated"). It had what such scores count against an exe that also downloads (WinHTTP), starts programs and
+  replaces its own files: compressed data (every icon size a PNG, a 250 KB PNG logo: entropy 7.96 to 7.99) and SDL2
+  linked in statically (`SetWindowsHookExW`, `GetAsyncKeyState`, raw input, keyboard state, clipboard: a keylogger's
+  imports; the playbook's chapter 10 has the same story from Battlefield 1943 Reborn).
+- Now: SDL2 is `SDL2.dll` beside the launcher (`TRG_LAUNCHER_SDL2_SHARED`, Windows), ImGui's own Win32 clipboard and
+  IME code is off (SDL does both), `launcher/src/icon.ico` has only bitmap entries (`tools/make_ico.py`), and the logo
+  is an uncompressed PNG (`launcher2/tools/png_to_header.py` stores pixels at deflate level 0). The launcher's USER32
+  imports went from 118 to 4; no 64 KB stretch of any shipped exe or DLL is above entropy 7.2.
+- Before a release: check imports (pefile) and entropy windows of every shipped binary against the last clean one.
+
 ## Antivirus false positive (v1.0.1)
 - The official ReXGlue v0.10.0 `rexruntime.dll` (`e359209f...`) is flagged by Defender (`Wacatac.B!ml`, rexglue/rexglue-sdk#485).
   `tools/rexruntime-fix/rexruntime.dll` (`e87c3555...`) is the same v0.10.0 source rebuilt unmodified; `setup.ps1` checks both hashes

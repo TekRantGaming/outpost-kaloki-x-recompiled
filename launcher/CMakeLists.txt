@@ -10,6 +10,10 @@ set(TRG_LAUNCHER_3 ON CACHE BOOL "" FORCE)
 set(TRG_LAUNCHER_BUILD_DEMO OFF CACHE BOOL "" FORCE)
 set(TRG_LAUNCHER2_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
 set(TRG_LAUNCHER3_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
+# Windows: SDL2 in SDL2.dll beside the launcher, not inside it (antivirus: see TRG_LAUNCHER_SDL2_SHARED).
+if(WIN32)
+  set(TRG_LAUNCHER_SDL2_SHARED ON CACHE BOOL "" FORCE)
+endif()
 add_subdirectory(../third_party/trg-launcher trg-launcher)
 
 string(REPLACE "." "," _commas "${PROJECT_VERSION}")
@@ -28,6 +32,10 @@ endif()
 set_target_properties(outpost_kaloki_x_launcher PROPERTIES OUTPUT_NAME outpost_kaloki_x)
 target_compile_definitions(outpost_kaloki_x_launcher PRIVATE PROJECT_VERSION="${PROJECT_VERSION}"
   PROJECT_VERSION_COMMAS=${_commas},0)
+if(WIN32)
+  add_custom_command(TARGET outpost_kaloki_x_launcher POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL2::SDL2> $<TARGET_FILE_DIR:outpost_kaloki_x_launcher>)
+endif()
 if(MSVC)
   target_compile_options(outpost_kaloki_x_launcher PRIVATE /W4 /utf-8 /permissive-)
   target_link_options(outpost_kaloki_x_launcher PRIVATE /ENTRY:mainCRTStartup)
