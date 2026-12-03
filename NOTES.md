@@ -278,7 +278,8 @@ there from an XBLA package); `run.bat` points at `okx\assets` instead.
      many engines (`Gen:Variant.Application.Lazy`: BitDefender, GData, Emsisoft, ALYac and others).
   4. Then: built like ordinary release software (`launcher/CMakeLists.txt`): /guard:cf and /CETCOMPAT, a PE checksum
      (/RELEASE), a CodeView record naming the PDB (/DEBUG /PDBALTPATH:%_PDB%, PDB not shipped), and SDL's unused
-     subsystems off (haptic, power, sensor, locale, misc, renderer, filesystem). 3.3 MB.
+     subsystems off (haptic, power, sensor, locale, misc, renderer, filesystem). 3.3 MB. Result: clean on VirusTotal, exe and zip (owner's scan,
+     3 Dec 2026).
 - SecureAge (APEX) flagged every build; it reviews false positives only through its own report page (a zipped
   sample, with the VirusTotal link).
 - Before a release: check imports (pefile) and the entropy windows of every shipped binary against the last clean
