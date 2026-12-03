@@ -37,6 +37,7 @@
 
 #include "launcher_link.h"
 #include "settings.h"
+#include "shader_prepare.h"
 
 namespace okx {
 namespace {
@@ -151,11 +152,11 @@ const std::vector<DevPress>& DevScript() {
                   {"lb", 0x0100},      {"rb", 0x0200},        {"a", 0x1000},         {"b", 0x2000},
                   {"x", 0x4000},       {"y", 0x8000}};
     std::vector<DevPress> out;
-#if OKX_DEV_AIDS  // test builds only (RelWithDebInfo)
-    const char* env = std::getenv("OKX_DEV_INPUT");
-#else
     const char* env = nullptr;
+#if OKX_DEV_AIDS  // test builds only (RelWithDebInfo)
+    env = std::getenv("OKX_DEV_INPUT");
 #endif
+    if (!env) env = WarmupScript();  // building shaders: the warm-up's presses (shader_prepare.cpp)
     if (!env) return out;
     const std::string s(env);
     for (size_t pos = 0; pos < s.size();) {
@@ -183,7 +184,7 @@ uint16_t DevButtons() {
   for (const auto& p : script)
     if (t >= p.at && t < p.at + 0.15) mask |= p.mask;
   static uint16_t last = 0;
-  if (mask != last) REXLOG_INFO("OKX: dev input {:04X} at {:.2f}s", mask, t);
+  if (mask != last) REXLOG_INFO("OKX: scripted input {:04X} at {:.2f}s", mask, t);
   last = mask;
   return mask;
 }

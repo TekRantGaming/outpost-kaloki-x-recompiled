@@ -32,6 +32,7 @@
 #include <rex/ppc/recompiled_code.h>
 
 #include "settings.h"
+#include "recomp_achievements.h"
 #include "shader_prepare.h"
 
 namespace okx {
@@ -101,5 +102,6 @@ REX_HOOK_RAW(sub_820F4518) {
   std::memcpy(&bits, base + okx::kFrameDeltaAddr, sizeof(bits));
   okx::LogGuestFrame(std::bit_cast<float>(std::byteswap(bits)));
   okx::OnGuestFrame();  // shader_prepare.cpp
+  okx::RecompAchievementsFrame();  // recomp_achievements.cpp
   __imp__sub_820F4518(ctx, base);
 }

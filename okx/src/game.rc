@@ -17,7 +17,7 @@ BEGIN
       VALUE "FileVersion", OKX_VERSION
       VALUE "ProductName", "Outpost Kaloki X Recompiled"
       VALUE "ProductVersion", OKX_VERSION
-      VALUE "OriginalFilename", "outpost_kaloki_x.exe"
+      VALUE "OriginalFilename", "outpost_kaloki_x_game.exe"
     END
   END
   BLOCK "VarFileInfo"

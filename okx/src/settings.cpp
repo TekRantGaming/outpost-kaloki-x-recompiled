@@ -46,6 +46,8 @@ rex::Result<void> ApplyPortDefaults(rex::SettingsRegistry& registry) {
   static const std::pair<const char*, const char*> kDefaults[] = {
       // XBLA games shipped as trials unlocked by buying them: the full game.
       {"kernel.license_mask", "1"},
+      // The window's title: the game, Recompiled, the version.
+      {"ui.title", "Outpost Kaloki X Recompiled " OKX_VERSION},
       // Windowed, so a first start or a test run never covers the screen.
       {"ui.fullscreen", "false"},
       // Prepared shaders are kept beside the game (portable), under cache/.

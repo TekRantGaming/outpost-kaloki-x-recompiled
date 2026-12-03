@@ -34,18 +34,17 @@ foreach ($f in 'okx\CMakeLists.txt', 'launcher\CMakeLists.txt') {
   if ($text -notmatch "VERSION $([regex]::Escape($Version))\b") { throw "$f is not at version $Version" }
 }
 $parts = @(
-  @{ Folder = 'OutpostKalokiX'; Files = @((Join-Path $launcherBuild 'outpost_kaloki_x_launcher.exe'), (Join-Path $root 'recomplauncher.json'));
+  @{ Folder = 'OutpostKalokiX'; Files = @((Join-Path $launcherBuild 'outpost_kaloki_x.exe'), (Join-Path $root 'recomplauncher.json'));
      Protect = @('games', 'cache', 'save-backups', 'outpost_kaloki_x_recompiled.txt', 'outpost_kaloki_x_recompiled.prepared') },
   @{ Folder = 'OutpostKalokiXGame'; Id = 'outpost_kaloki_x';
-     Files = @(Get-ChildItem $gameBuild -File | Where-Object { $_.Extension -in '.exe', '.dll' -and $_.Name -notmatch '^TracyClient' } | ForEach-Object FullName);
-     Shaders = Join-Path $root 'okx\shaders\d3d12';
+     Files = @(Get-ChildItem $gameBuild -File | Where-Object { ($_.Name -eq 'outpost_kaloki_x_game.exe' -or $_.Extension -eq '.dll') -and $_.Name -notmatch '^TracyClient' } | ForEach-Object FullName);
      Protect = @('game', 'addons', 'addons.toml', 'user', 'cache', 'logs', 'outpost_kaloki_x.toml', 'shader-progress.txt') }
 )
 foreach ($p in $parts) { foreach ($f in $p.Files) { if (-not (Test-Path $f)) { throw "$f is missing: build it first" } } }
 
 # No test aids in a release (the RelWithDebInfo build has them; okx-release must not).
-$exeText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $gameBuild 'outpost_kaloki_x.exe')))
-if ($exeText -match 'OKX_DEV_INPUT|OKX_DUMP_IMAGE') { throw 'outpost_kaloki_x.exe still has the test aids: build okx-release' }
+$exeText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $gameBuild 'outpost_kaloki_x_game.exe')))
+if ($exeText -match 'OKX_DEV_INPUT|OKX_DUMP_IMAGE') { throw 'outpost_kaloki_x_game.exe still has the test aids: build okx-release' }
 
 $Out = [IO.Path]::GetFullPath($Out)
 $top = Join-Path $Out "v$Version"
@@ -59,8 +58,17 @@ foreach ($p in $parts) {
   New-Item -ItemType Directory -Force $stage | Out-Null
   foreach ($f in $p.Files) { Copy-Item $f $stage }
   foreach ($f in $crtFiles) { Copy-Item (Join-Path $crt $f) $stage }
-  if ($p.Shaders -and (Test-Path $p.Shaders)) {  # the shader list collected by playing (shader_prepare.cpp)
-    Copy-Item $p.Shaders (Join-Path $stage 'shaders') -Recurse
+  # The notices of what each program is built from.
+  $lic = Join-Path $stage 'licenses'
+  New-Item -ItemType Directory -Force $lic | Out-Null
+  if ($p.Folder -eq 'OutpostKalokiX') {
+    Copy-Item (Join-Path $root 'third_party\trg-launcher\LICENSE') (Join-Path $lic 'trg-launcher-LICENSE.txt')
+    $deps = Join-Path $launcherBuild '_deps'
+    Copy-Item (Join-Path $deps 'trg_imgui_src-src\LICENSE.txt') (Join-Path $lic 'imgui-LICENSE.txt')
+    Copy-Item (Join-Path $deps 'trg_sdl2_src-src\LICENSE.txt') (Join-Path $lic 'SDL2-LICENSE.txt')
+    Copy-Item (Join-Path $deps 'trg_stb-src\LICENSE') (Join-Path $lic 'stb-LICENSE.txt')
+  } else {
+    Copy-Item (Join-Path $root 'tools\rexglue\win-amd64\licenses\*') $lic -Recurse
   }
   $zip = Join-Path $tag "$($p.Folder)-v$Version-windows-x64.zip"
   $pyArgs = @($tool, 'package', $stage, '--version', $Version, '--zip', $zip, '--asset', "$($p.Folder)-*-windows-x64.zip")

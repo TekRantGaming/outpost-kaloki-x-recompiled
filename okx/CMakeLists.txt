@@ -21,9 +21,24 @@ set(OKX_HOST_SOURCES
     src/launcher_link.cpp
     src/shader_prepare.cpp
     src/addons.cpp
+    src/achievement_chime.cpp
+    src/recomp_achievements.cpp
 )
 add_library(outpost_kaloki_x_common OBJECT ${OKX_HOST_SOURCES})
 rexglue_setup_host_library(outpost_kaloki_x_common)
+# Recomp Achievements (recomp_achievements.cpp), when its SDK is there: git submodule third_party/rl-achievements.
+set(_rl_ach "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/rl-achievements/sdk")
+if(EXISTS "${_rl_ach}/CMakeLists.txt")
+  enable_language(C)
+  add_subdirectory("${_rl_ach}" rl_achievements EXCLUDE_FROM_ALL)
+  target_link_libraries(outpost_kaloki_x_common PRIVATE rl_achievements)
+  target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_RECOMP_ACHIEVEMENTS=1)
+else()
+  target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_RECOMP_ACHIEVEMENTS=0)
+endif()
+if(NOT WIN32 AND TARGET SDL3::SDL3-shared)
+  target_link_libraries(outpost_kaloki_x_common PRIVATE SDL3::SDL3-shared)  # the achievement chime's sound
+endif()
 target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_VERSION="${PROJECT_VERSION}"
   OKX_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (OKX_DEV_INPUT, OKX_DUMP_IMAGE) in test builds only
 
@@ -34,6 +49,8 @@ else()
   # Libraries shipped beside the program (AppImage, tarball, RecompLauncher's unpacked folder).
   set_target_properties(outpost_kaloki_x PROPERTIES BUILD_RPATH "$ORIGIN;$ORIGIN/lib" INSTALL_RPATH "$ORIGIN;$ORIGIN/lib")
 endif()
+# outpost_kaloki_x_game: the launcher is outpost_kaloki_x (launcher/CMakeLists.txt), the name players start.
+set_target_properties(outpost_kaloki_x PROPERTIES OUTPUT_NAME outpost_kaloki_x_game)
 rexglue_setup_target(outpost_kaloki_x)
 target_link_libraries(outpost_kaloki_x PRIVATE outpost_kaloki_x_common)
 target_compile_definitions(outpost_kaloki_x PRIVATE OKX_VERSION="${PROJECT_VERSION}" OKX_DEV_AIDS=$<CONFIG:RelWithDebInfo>)

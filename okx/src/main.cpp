@@ -1,4 +1,4 @@
-﻿// Outpost Kaloki X for PC: the Xbox Live Arcade game with its title update,
+// Outpost Kaloki X for PC: the Xbox Live Arcade game with its title update,
 // recompiled with the ReXGlue SDK v0.12.0.
 //
 // TRG Launcher 3.0 (../launcher) installs the player's game, title update and
@@ -19,7 +19,9 @@
 #include <rex/settings_registry.h>
 #include <rex/ui/ui_system.h>
 
+#include "achievement_chime.h"
 #include "addons.h"
+#include "recomp_achievements.h"
 #include "generated/default/outpost_kaloki_x_init.h"
 #include "paths.h"
 #include "settings.h"
@@ -70,6 +72,7 @@ class OutpostKalokiXApp : public rex::app::TitleApp {
              "Settings, Add-ons, Title update.");
       return {};
     }
+    if (!GetUI().IsHeadless()) okx::StyleAchievementPopUp(GetUI());
     okx::PrepareShaderCache();
     okx::MountInstalledDlc(game);
     if (okx::PreparingShaders()) {
@@ -89,7 +92,22 @@ class OutpostKalokiXApp : public rex::app::TitleApp {
       REXLOG_INFO("OKX: image written to {}", dump);
     }
 #endif
+    okx::ConnectRecompAchievements(title.GetAchievementManager());
+    // Never released: the achievement manager goes with the title (TitleApp's final OnStop, before any hook of
+    // ours) and drops its callbacks then, so unregistering afterwards would reach a manager that is gone.
+    if (!achievements_) achievements_ = new rex::ScopeGuard(okx::ListenForAchievements(title.GetAchievementManager()));
     return TitleApp::OnTitleLaunch(title);
+  }
+
+  // After the renderer has closed its shader store: the manifest the launcher checks (shader_prepare.cpp).
+  void OnShutdown() override {
+    okx::DisconnectRecompAchievements();
+    TitleApp::OnShutdown();
+  }
+
+  void OnRelease() override {
+    TitleApp::OnRelease();
+    okx::FinishShaderCache();
   }
 
   // The game has a Return to Arcade item that ends the title: close, so the
@@ -108,6 +126,7 @@ class OutpostKalokiXApp : public rex::app::TitleApp {
   }
 
   rex::SettingsRegistry* registry_ = nullptr;
+  rex::ScopeGuard* achievements_ = nullptr;
 };
 
 REX_TITLE_APP(OutpostKalokiXApp)

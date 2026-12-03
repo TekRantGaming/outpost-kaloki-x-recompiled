@@ -1,38 +1,43 @@
-// Shaders: the cache, the shipped shader list and the launcher's shader screen.
+// Shaders: built on the player's own PC, checked at every start, built again when damaged.
 //
-// ReXGlue keeps every shader and pipeline the game has used in app.cache_root
-// (shaders/shareable/584107DB.xsh and 584107DB.<path>.<api>.xpso) and compiles
-// all of them for the player's graphics card when the game starts. Three rules,
-// from King Kong Recompiled and Battlefield 1943 Reborn (playbook chapters 4 and 9):
+// ReXGlue keeps every shader and pipeline the game has used in app.cache_root (shaders/shareable/584107DB.xsh and
+// 584107DB.<path>.<api>.xpso) and compiles all of them for the graphics card when the game starts. Nothing of the
+// game's ships with the port, so the store is made here:
 //
-//  1. A new version deletes the cache once, before the renderer opens it: the
-//     cache's own version file differs (or is missing) and the folder goes.
-//  2. The release ships a shader list collected by playing the game (shaders/
-//     beside the program: Xbox 360 shader code and pipeline descriptions, not
-//     graphics card binaries). A cache without a file gets the shipped one, so a
-//     first play does not pause for each new effect.
-//  3. The launcher's shader screen (TRG Launcher 3.0) starts the game with
-//     --okx_prepare_shaders=true --okx_shader_progress=<file>. The game starts as
-//     usual but muted, the renderer compiles the stored pipelines, and once the
-//     runtime logs that it created them the game writes "done" and exits with 0.
-//     A store with no pipelines logs nothing, so then the game is done once it
-//     draws (the renderer reads the store before the first frame).
-//     The progress file (rewritten whole through a temporary file):
-//       state = running | done | failed
-//       stage = <what is happening now>
-//       done = <n>
-//       total = <n>
-//       message = <why it failed, in words for the player>
-//       step = <label>;<done>;<total>      one per step, in order
+//  1. A new version deletes the cache once, before the renderer opens it: the cache's own version file differs
+//     (or is missing) and the folder goes.
+//  2. The launcher's shader screen starts the game with --okx_prepare_shaders=true --okx_shader_progress=<file>
+//     (and a throwaway save folder, a small window: launcher/src/project.cpp). The game deletes the old store,
+//     starts muted and plays a fixed walk through its menus and the first build menus (WarmupScript, about 80
+//     seconds): every shader and pipeline the game uses is made then, on this PC, for this graphics card.
+//  3. After the renderer has closed the store (FinishShaderCache), the game writes shaders/shader-manifest.txt:
+//       <file> <length> <FNV-1a 64 of that many first bytes, hex>
+//     The store only grows (records are added at the end), so a longer file still matches. The launcher counts
+//     the shaders as ready only while the manifest matches (GameInfo::verifies_shaders) and builds them again
+//     before Play otherwise; this start does the same check first and deletes a store that does not match, so a
+//     damaged store is never read (and no manifest is written after that run, so the launcher builds them all
+//     before the next Play). Every other clean exit writes the manifest again, covering what play added.
+//
+// The progress file the launcher reads (rewritten whole through a temporary file):
+//   state = running | done | failed
+//   stage = <what is happening now>
+//   done = <n>
+//   total = <n>
+//   message = <why it failed, in words for the player>
+//   step = <label>;<done>;<total>      one per step, in order
 
 #include "shader_prepare.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -40,7 +45,6 @@
 #include <rex/app/app.h>
 #include <rex/logging/logger.h>
 #include <rex/path_settings.h>
-#include <rex/platform/file.h>
 
 #include "settings.h"
 
@@ -49,7 +53,14 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kTitle = "584107DB";
+// The warm-up, from a collection run (2026-12-03): all 10 shaders by 6 s, all 19 pipelines by 73 s. Times count
+// from the game's first controller read. Anything it misses is made the first time it is drawn, once.
+constexpr const char* kWarmup =
+    "10:start;13:a;18:a;24:a;28:a;32:b;34:b;36:b;40.0:a;41.3:dpad_right;42.6:a;43.9:b;45.2:dpad_down;46.5:a;"
+    "47.8:a;49.1:b;50.4:x;51.7:b;53.0:y;54.3:b;55.6:rb;56.9:lb;58.2:dpad_left;59.5:a;60.8:dpad_up;62.1:a;63.4:b;"
+    "64.7:start;66.0:b;67.3:a;68.6:dpad_right;69.9:a;71.2:b;72.5:dpad_down;73.8:a;75.1:a;76.4:b";
+constexpr int kWarmupSeconds = 82;  // the last press, and time for what it opens to draw
+constexpr int kIdleSeconds = 15;    // without the throwaway save folder: the title screen only (no presses)
 
 class ProgressFile {
  public:
@@ -57,6 +68,12 @@ class ProgressFile {
     std::lock_guard lock(mutex_);
     for (StepState& s : steps_) s.done = s.total;
     steps_.push_back({std::move(label), 0, total});
+    WriteLocked("running");
+  }
+  void Advance(uint64_t done) {
+    std::lock_guard lock(mutex_);
+    if (steps_.empty() || steps_.back().done == done) return;
+    steps_.back().done = std::min(done, steps_.back().total);
     WriteLocked("running");
   }
   void Done() {
@@ -77,8 +94,8 @@ class ProgressFile {
   };
 
   void WriteLocked(const char* state) {
-    const fs::path file = fs::path(std::u8string_view(
-        reinterpret_cast<const char8_t*>(Settings().shader_progress.Get().data()), Settings().shader_progress.Get().size()));
+    const std::string& name = Settings().shader_progress.Get();
+    const fs::path file = fs::path(std::u8string_view(reinterpret_cast<const char8_t*>(name.data()), name.size()));
     fs::path tmp = file;
     tmp += ".tmp";
     {
@@ -103,44 +120,113 @@ ProgressFile& Progress() {
   return p;
 }
 
+fs::path CacheRoot() { return REX_PATHS().cache_root.Get(); }
 fs::path ShaderFolder() {
-  const fs::path cache = REX_PATHS().cache_root.Get();
+  const fs::path cache = CacheRoot();
   return cache.empty() ? fs::path() : cache / "shaders";
 }
+fs::path StoreFolder() { return ShaderFolder() / "shareable"; }
+fs::path ManifestPath() { return ShaderFolder() / "shader-manifest.txt"; }
+// The save folder the launcher gives the warm-up, so it never touches the player's saves (launcher/src/project.cpp).
+fs::path WarmupUserFolder() { return CacheRoot() / "shader-warmup"; }
 
-// The shipped list: shaders/ beside the program (the release's own files).
-fs::path ShippedFolder() {
-  return rex::platform::GetExecutableFolder() / "shaders";
+bool SamePath(const fs::path& a, const fs::path& b) {
+  std::error_code ec;
+  if (fs::exists(a, ec) && fs::exists(b, ec)) return fs::equivalent(a, b, ec);
+  return a.lexically_normal() == b.lexically_normal();
 }
 
-// Watches the log for the runtime's "Created N graphics pipelines ... from the storage" (Direct3D 12) or
-// "Created N graphics pipelines from Vulkan storage".
-class PrepareSink : public rex::log::ILogSink {
- public:
-  void Write(const rex::log::Message& m) override {
-    if (done_) return;
-    const std::string_view t = m.text;
-    if (t.rfind("Created", 0) == 0 && t.find("graphics pipelines") != std::string_view::npos &&
-        (t.find("from the storage") != std::string_view::npos || t.find("from Vulkan storage") != std::string_view::npos)) {
-      done_ = true;
+// FNV-1a 64 of the first `length` bytes; false when the file is shorter. The launcher's shaders.cpp matches it.
+bool HashPrefix(const fs::path& file, uint64_t length, uint64_t* out) {
+  std::ifstream f(file, std::ios::binary);
+  if (!f) return false;
+  uint64_t h = 0xcbf29ce484222325ull, left = length;
+  char buf[65536];
+  while (left > 0) {
+    const std::streamsize want = std::streamsize(std::min<uint64_t>(left, sizeof buf));
+    f.read(buf, want);
+    if (f.gcount() != want) return false;
+    for (std::streamsize i = 0; i < want; ++i) {
+      h ^= uint8_t(buf[i]);
+      h *= 0x100000001b3ull;
     }
+    left -= uint64_t(want);
   }
-  void Flush() override {}
-  std::atomic<bool> done_{false};
-};
+  *out = h;
+  return true;
+}
 
-PrepareSink g_sink;
-rex::ScopeGuard g_sink_guard;
-std::atomic<bool> g_watching{false};
-bool g_store_has_pipelines = false;
-std::atomic<int> g_frames{0};
+// True when every line of the manifest still matches; `why` says what did not.
+bool ManifestMatches(std::string* why) {
+  std::ifstream m(ManifestPath());
+  if (!m) {
+    *why = "no manifest";
+    return false;
+  }
+  std::string line;
+  int files = 0;
+  while (std::getline(m, line)) {
+    if (line.empty() || line[0] == '#') continue;
+    std::istringstream in(line);
+    std::string name, hash_text;
+    uint64_t length = 0, hash = 0;
+    if (!(in >> name >> length >> hash_text) || name.find("..") != std::string::npos) {
+      *why = "an unreadable manifest line";
+      return false;
+    }
+    if (!HashPrefix(ShaderFolder() / fs::u8path(name), length, &hash) ||
+        std::strtoull(hash_text.c_str(), nullptr, 16) != hash) {
+      *why = name + " is damaged or missing";
+      return false;
+    }
+    ++files;
+  }
+  if (files == 0) *why = "an empty manifest";
+  return files > 0;
+}
 
-// True when a pipeline store file (*.xpso) holds more than its header.
-bool StoreHasPipelines() {
+void WriteManifest() {
   std::error_code ec;
-  for (const auto& e : fs::directory_iterator(ShaderFolder() / "shareable", ec))
-    if (e.path().extension() == ".xpso" && e.is_regular_file(ec) && e.file_size(ec) > 64) return true;
-  return false;
+  std::ostringstream text;
+  text << "# Outpost Kaloki X " << OKX_VERSION << ": shader store check (file, length, FNV-1a 64 of that many bytes)\n";
+  int files = 0;
+  for (const auto& e : fs::directory_iterator(StoreFolder(), ec)) {
+    if (!e.is_regular_file(ec)) continue;
+    const uint64_t size = e.file_size(ec);
+    uint64_t hash = 0;
+    if (ec || size == 0 || !HashPrefix(e.path(), size, &hash)) continue;
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(hash));
+    text << "shareable/" << e.path().filename().string() << " " << size << " " << hex << "\n";
+    ++files;
+  }
+  if (files == 0) {  // nothing to vouch for: the launcher then builds the shaders before the next Play
+    fs::remove(ManifestPath(), ec);
+    return;
+  }
+  fs::path tmp = ManifestPath();
+  tmp += ".tmp";
+  std::ofstream(tmp, std::ios::binary | std::ios::trunc) << text.str();
+  fs::rename(tmp, ManifestPath(), ec);
+  REXLOG_INFO("OKX: shader manifest written ({} files)", files);
+}
+
+void DeleteStore() {
+  std::error_code ec;
+  fs::remove_all(StoreFolder(), ec);
+  fs::remove(ManifestPath(), ec);
+  fs::create_directories(StoreFolder(), ec);
+}
+
+std::atomic<bool> g_preparing{false};
+std::atomic<bool> g_store_reset{false};  // a damaged store was deleted at this start
+std::atomic<bool> g_failed{false};
+std::atomic<bool> g_with_presses{false};
+std::atomic<int64_t> g_first_frame_ms{-1};
+
+int64_t NowMs() {
+  using namespace std::chrono;
+  return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
 }  // namespace
@@ -148,6 +234,8 @@ bool StoreHasPipelines() {
 bool PreparingShaders() {
   return Settings().prepare_shaders.Get() && !Settings().shader_progress.Get().empty();
 }
+
+const char* WarmupScript() { return PreparingShaders() && g_with_presses ? kWarmup : nullptr; }
 
 void PrepareShaderCache() {
   const fs::path folder = ShaderFolder();
@@ -163,52 +251,87 @@ void PrepareShaderCache() {
     if (fs::exists(folder, ec)) removed = fs::remove_all(folder, ec);
     if (removed) REXLOG_INFO("OKX: the shader cache from {} deleted ({} files) for version {}",
                              have.empty() ? "an unknown version" : have, removed, OKX_VERSION);
-    fs::create_directories(folder / "shareable", ec);
+    fs::create_directories(StoreFolder(), ec);
     std::ofstream(marker) << OKX_VERSION << "\n";
   }
 
-  // 2. Missing storage files come from the shipped list.
-  const fs::path shipped = ShippedFolder();
-  for (const auto& e : fs::directory_iterator(shipped, ec)) {
-    const fs::path to = folder / "shareable" / e.path().filename();
-    if (!e.is_regular_file() || fs::exists(to)) continue;
-    fs::copy_file(e.path(), to, ec);
-    if (!ec) REXLOG_INFO("OKX: shader list {} added to the cache", e.path().filename().string());
+  // 2. Building them: from nothing, so nothing damaged is kept.
+  if (PreparingShaders()) {
+    DeleteStore();
+    return;
+  }
+
+  // 3. Playing: a store that no longer matches its manifest is deleted before the renderer reads it. The game then
+  //    builds what it draws as it goes (and the launcher prepares them all again before the next Play).
+  bool any = false;
+  for (const auto& e : fs::directory_iterator(StoreFolder(), ec)) any |= e.is_regular_file(ec);
+  if (!any) return;
+  std::string why;
+  if (fs::exists(ManifestPath(), ec) && !ManifestMatches(&why)) {
+    REXLOG_WARN("OKX: the shader store does not match its manifest ({}): deleted, it is built again", why);
+    DeleteStore();
+    g_store_reset = true;
   }
 }
 
 void BeginShaderPreparation() {
   if (!PreparingShaders()) return;
-  REXLOG_INFO("OKX: preparing shaders for the launcher's shader screen");
-  Progress().Step("Reading the shader list");
-  Progress().Step("Compiling shaders for your graphics card");
-  g_store_has_pipelines = StoreHasPipelines();
-  if (!g_store_has_pipelines) REXLOG_INFO("OKX: the shader list is empty, nothing to compile");
-  g_sink_guard = rex::GetLogger().AddSink(g_sink);
-  g_watching = true;
-  // A start that never reaches the storage (no window, a driver error) must not
-  // leave the shader screen waiting for ever.
-  std::thread([] {
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(15);
-    while (!g_sink.done_ && std::chrono::steady_clock::now() < deadline)
+  g_preparing = true;
+  // The presses only with the throwaway save folder: the warm-up starts a game, which must never reach the
+  // player's own saves.
+  g_with_presses = SamePath(REX_PATHS().user_root.Get(), WarmupUserFolder());
+  const int seconds = g_with_presses ? kWarmupSeconds : kIdleSeconds;
+  REXLOG_INFO("OKX: building shaders ({}, {} s)", g_with_presses ? "menu walk" : "title screen only", seconds);
+  Progress().Step("Starting the game");
+  std::thread([seconds] {
+    const int64_t start = NowMs();
+    // A start that never draws (no window, a driver error) must not leave the shader screen waiting for ever.
+    while (g_first_frame_ms < 0) {
+      if (NowMs() - start > 5 * 60 * 1000) {
+        g_failed = true;
+        Progress().Failed("The game did not start drawing. Play anyway: the shaders are made as you play.");
+        rex::app::RequestShutdown(2);
+        return;
+      }
       std::this_thread::sleep_for(std::chrono::milliseconds(200));
-    if (g_sink.done_) {
-      Progress().Done();
-      REXLOG_INFO("OKX: shaders prepared");
-      rex::app::RequestShutdown(0);
-    } else {
-      Progress().Failed("The shaders took too long to prepare. Play anyway: they are made as you play.");
-      rex::app::RequestShutdown(2);
     }
+    Progress().Step("Building shaders for your graphics card", uint64_t(seconds));
+    for (;;) {
+      const int64_t elapsed = (NowMs() - g_first_frame_ms) / 1000;
+      Progress().Advance(uint64_t(std::max<int64_t>(0, elapsed)));
+      if (elapsed >= seconds) break;
+      std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+    REXLOG_INFO("OKX: shader warm-up finished");
+    rex::app::RequestShutdown(0);  // FinishShaderCache reports done once the store is closed
   }).detach();
 }
 
 void OnGuestFrame() {
-  // The storage compiles on the renderer's own thread before it draws. The log line ends the wait; without one
-  // (an empty store, or a runtime that words it differently) drawing for a while means the store was read.
-  if (!g_watching || g_sink.done_) return;
-  const int frames = ++g_frames;
-  if ((!g_store_has_pipelines && frames >= 60) || frames >= 600) g_sink.done_ = true;
+  if (!g_preparing || g_first_frame_ms >= 0) return;
+  int64_t none = -1;
+  g_first_frame_ms.compare_exchange_strong(none, NowMs());
+}
+
+void FinishShaderCache() {
+  if (ShaderFolder().empty()) return;
+  // After a damaged store was deleted, what this run built is only part of it: no manifest, so the launcher
+  // builds them all before the next Play.
+  if (g_store_reset) {
+    REXLOG_INFO("OKX: no shader manifest written: the launcher builds the shaders again before the next Play");
+    return;
+  }
+  WriteManifest();
+  if (!g_preparing || g_failed) return;
+  std::error_code ec;
+  if (g_with_presses) fs::remove_all(WarmupUserFolder(), ec);  // the warm-up's throwaway saves
+  std::string why;
+  if (!ManifestMatches(&why)) {
+    Progress().Failed("No shaders were made (" + why + "). Play anyway: they are made as you play.");
+    return;
+  }
+  Progress().Done();
+  REXLOG_INFO("OKX: shaders prepared");
 }
 
 }  // namespace okx

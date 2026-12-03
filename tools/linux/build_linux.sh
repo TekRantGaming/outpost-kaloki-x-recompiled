@@ -18,4 +18,4 @@ cmake -S "$ROOT/launcher" -B "$ROOT/launcher/build-linux" -G Ninja -DCMAKE_BUILD
   { tail -30 "$ROOT/launcher/linux-configure.log"; exit 1; }
 cmake --build "$ROOT/launcher/build-linux" -j "$JOBS" 2>&1 | tail -5
 
-ls -la "$ROOT/okx/out/build/okx-linux-release/outpost_kaloki_x" "$ROOT/launcher/build-linux/outpost_kaloki_x_launcher"
+ls -la "$ROOT/okx/out/build/okx-linux-release/outpost_kaloki_x_game" "$ROOT/launcher/build-linux/outpost_kaloki_x"

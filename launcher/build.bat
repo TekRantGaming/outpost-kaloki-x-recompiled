@@ -15,7 +15,7 @@ call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul
 :build
 cmake -S "%~dp0." -B "%OUT%" -G Ninja -DCMAKE_BUILD_TYPE=%CONFIG% || exit /b 1
 cmake --build "%OUT%" || exit /b 1
-echo Built: %OUT%\outpost_kaloki_x_launcher.exe
+echo Built: %OUT%\outpost_kaloki_x.exe
 exit /b 0
 :novs
 echo Visual Studio with the C++ tools was not found.

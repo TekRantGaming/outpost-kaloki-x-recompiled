@@ -19,6 +19,13 @@ else()
   add_executable(outpost_kaloki_x_launcher src/project.cpp)
 endif()
 target_link_libraries(outpost_kaloki_x_launcher PRIVATE trg::launcher3)
+if(WIN32)
+  target_link_libraries(outpost_kaloki_x_launcher PRIVATE shell32 ole32)  # v1.x's Documents folder (project.cpp)
+endif()
+# The launcher is the program players start: outpost_kaloki_x(.exe), the name v1.x had, so v1.x's updater finds it
+# (it installs the folder holding outpost_kaloki_x.exe) and players' shortcuts keep working. The game is
+# outpost_kaloki_x_game (okx/CMakeLists.txt).
+set_target_properties(outpost_kaloki_x_launcher PROPERTIES OUTPUT_NAME outpost_kaloki_x)
 target_compile_definitions(outpost_kaloki_x_launcher PRIVATE PROJECT_VERSION="${PROJECT_VERSION}"
   PROJECT_VERSION_COMMAS=${_commas},0)
 if(MSVC)

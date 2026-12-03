@@ -28,7 +28,7 @@ wait_unit() {  # <max seconds>
   for i in $(seq 1 "$1"); do systemctl --user is-active --quiet okx-test || return 0; sleep 1; done; return 1
 }
 stop_unit() {
-  pkill -TERM -x outpost_kaloki_ 2>/dev/null; pkill -TERM -f 'usr/bin/outpost_kaloki_x( |$)' 2>/dev/null
+  pkill -TERM -x outpost_kaloki_ 2>/dev/null; pkill -TERM -f 'usr/bin/outpost_kaloki_x(_game)?( |$)' 2>/dev/null
   wait_unit 15 || systemctl --user stop okx-test
 }
 mkdir -p "$T/xdg"

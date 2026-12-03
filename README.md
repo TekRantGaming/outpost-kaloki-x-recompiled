@@ -61,7 +61,7 @@ Invert the camera, change its speed, set a deadzone, remap any button, adjust vi
 <td valign="top">
 
 **Portable, and no stutter**<br>
-Everything stays in the folder you unzip it to. The game's shaders are built once at setup, so it never pauses for a new effect.
+Everything stays in the folder you unzip it to. The game's shaders are built on your PC once, straight after setup, so it never pauses for a new effect.
 
 </td>
 </tr>
@@ -92,7 +92,9 @@ Version 2.0 comes with the TekRantGaming launcher v3, made for a controller as m
 </div>
 
 - **Set up** walks you through it: pick your game package, the title update and any scenario packs. Each file is checked, so a wrong or damaged one is caught before anything is installed.
-- **Shaders** are built straight after setup, so the game never stops to build one while you play.
+- **Shaders** are built on your PC straight after setup (about a minute and a half), checked before every start and built again if damaged, so the game never stops to build one while you play.
+- **Achievements**: an Xbox 360 style pop-up with the TRG chime; under RecompLauncher, unlocks are passed on to Recomp Achievements.
+- **Coming from v1.x**: update from the v1.x launcher as usual. v2.0 moves your game files and settings in and copies your saves from where v1.x kept them; then add Title Update 2.
 - **Settings**: windowed or fullscreen, resolution, frame rate, VSync, anti-aliasing, texture filtering, controller options, button remapping, keyboard and mouse keys, and achievements.
 - **Saves and install**: open your save, game and log folders, back up saves, add or remove scenario packs, or reinstall.
 - **Add to Steam** puts the game in your Steam library with its art, for Big Picture and Steam Deck style devices.
@@ -158,7 +160,7 @@ This port also works with [RecompLauncher](https://recomplauncher.com). It reads
 The launcher checks every file and tells you if one is not the right one.
 
 1. Download **OutpostKalokiX-v...-windows-x64.zip** from the [latest release](https://github.com/TekRantGaming/outpost-kaloki-x-recompiled/releases/latest) and unzip it anywhere you can write to (not Program Files).
-2. Run **outpost_kaloki_x_launcher.exe**.
+2. Run **outpost_kaloki_x.exe**.
 3. Press **Set up** and pick your game package, the title update and any scenario packs. The launcher installs them and builds the shaders.
 4. Press **Play**.
 

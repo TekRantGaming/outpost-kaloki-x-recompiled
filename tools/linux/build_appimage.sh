@@ -26,7 +26,7 @@ NAME="OutpostKalokiX-v$VERSION-linux-x86_64"
 echo "== AppDir"
 rm -rf "$WORK"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib" "$OUTDIR"
-cp "$LAUNCHER/outpost_kaloki_x_launcher" "$GAME/outpost_kaloki_x" "$APPDIR/usr/bin/"
+cp "$LAUNCHER/outpost_kaloki_x" "$GAME/outpost_kaloki_x_game" "$APPDIR/usr/bin/"
 # The SDK's libraries the game loads beside itself (rpath $ORIGIN), and theirs: the release ones only. Paths may
 # have spaces, so ldd's output is read line by line.
 sdk_deps() {
@@ -47,10 +47,9 @@ for m in app apu apu-sdl3 base filesystem gpu gpu-xenos-null gpu-xenos-vulkan hi
   cp -L "$SDK/librex$m.so" "$APPDIR/usr/bin/"
 done
 cp -L "$SDK/libSDL3.so.0" "$APPDIR/usr/bin/"
-copy_deps "$APPDIR/usr/bin/outpost_kaloki_x"
+copy_deps "$APPDIR/usr/bin/outpost_kaloki_x_game"
 for f in "$APPDIR/usr/bin/"lib*.so*; do copy_deps "$f"; done
-if [ -d "$ROOT/okx/shaders/vulkan" ]; then cp -r "$ROOT/okx/shaders/vulkan" "$APPDIR/usr/bin/shaders"; fi
-strip --strip-unneeded "$APPDIR/usr/bin/outpost_kaloki_x_launcher" "$APPDIR/usr/bin/outpost_kaloki_x" "$APPDIR/usr/bin/"*.so* 2>/dev/null || true
+strip --strip-unneeded "$APPDIR/usr/bin/outpost_kaloki_x" "$APPDIR/usr/bin/outpost_kaloki_x_game" "$APPDIR/usr/bin/"*.so* 2>/dev/null || true
 chmod 755 "$APPDIR/usr/bin/"*
 # The SDK needs a recent C++ runtime (GLIBCXX_3.4.32); bundled for older systems, used only there (AppRun).
 for lib in libstdc++.so.6 libgcc_s.so.1; do cp -L "/usr/lib/x86_64-linux-gnu/$lib" "$APPDIR/usr/lib/"; done
@@ -59,6 +58,14 @@ FONTS="$ROOT/third_party/trg-launcher/launcher2/linux/fonts"
 mkdir -p "$APPDIR/usr/share/fonts" "$APPDIR/usr/share/licenses/noto-sans"
 cp "$FONTS/"NotoSans-*.ttf "$APPDIR/usr/share/fonts/"
 cp "$FONTS/OFL.txt" "$APPDIR/usr/share/licenses/noto-sans/"
+# The notices of what the launcher and the game are built from.
+cp -r "$ROOT/tools/rexglue/linux-amd64/licenses" "$APPDIR/usr/share/licenses/rexglue"
+mkdir -p "$APPDIR/usr/share/licenses/trg-launcher"
+cp "$ROOT/third_party/trg-launcher/LICENSE" "$APPDIR/usr/share/licenses/trg-launcher/"
+for d in imgui_src sdl2_src stb; do
+  f=$(ls "$LAUNCHER/_deps/trg_${d}-src/"LICENSE* 2>/dev/null | head -1)
+  [ -n "$f" ] && cp "$f" "$APPDIR/usr/share/licenses/trg-launcher/${d%_src}-$(basename "$f")"
+done
 cp "$ROOT/recomplauncher.json" "$APPDIR/recomplauncher.json"
 cp "$ROOT/docs/steam/icon.png" "$APPDIR/outpost_kaloki_x.png"
 cat > "$APPDIR/outpost_kaloki_x.desktop" <<'EOF'
@@ -66,7 +73,7 @@ cat > "$APPDIR/outpost_kaloki_x.desktop" <<'EOF'
 Type=Application
 Name=Outpost Kaloki X Recompiled
 Comment=Native PC port of the Xbox Live Arcade game
-Exec=outpost_kaloki_x_launcher
+Exec=outpost_kaloki_x
 Icon=outpost_kaloki_x
 Categories=Game;
 Terminal=false
@@ -107,9 +114,9 @@ LIBS="$HERE/usr/bin"
 SYS_CXX="$(ldconfig -p 2>/dev/null | awk '/libstdc\+\+\.so\.6 .*x86-64/ {print $NF; exit}')"
 if [ -z "$SYS_CXX" ] || ! grep -q GLIBCXX_3.4.32 "$SYS_CXX" 2>/dev/null; then LIBS="$LIBS:$HERE/usr/lib"; fi
 export LD_LIBRARY_PATH="$LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$HERE/usr/bin/outpost_kaloki_x_launcher" "$@"
+exec "$HERE/usr/bin/outpost_kaloki_x" "$@"
 EOF
-chmod +x "$APPDIR/AppRun" "$APPDIR/usr/bin/outpost_kaloki_x_launcher" "$APPDIR/usr/bin/outpost_kaloki_x"
+chmod +x "$APPDIR/AppRun" "$APPDIR/usr/bin/outpost_kaloki_x" "$APPDIR/usr/bin/outpost_kaloki_x_game"
 
 echo "== Game data check"
 # Nothing from the game may ship: the player's own copy provides it.
@@ -117,13 +124,13 @@ if find "$APPDIR" \( -iname '*.xex' -o -iname '*.xexp' -o -iname '*.blk' -o -ina
   echo "error: files from the game are in the AppDir (above)" >&2
   exit 1
 fi
-if grep -qa 'OKX_DEV_INPUT\|OKX_DUMP_IMAGE' "$APPDIR/usr/bin/outpost_kaloki_x"; then
+if grep -qa 'OKX_DEV_INPUT\|OKX_DUMP_IMAGE' "$APPDIR/usr/bin/outpost_kaloki_x_game"; then
   echo "error: the game has the test aids: build the release preset" >&2
   exit 1
 fi
 
 echo "== Missing libraries check"
-for f in "$APPDIR/usr/bin/outpost_kaloki_x_launcher" "$APPDIR/usr/bin/outpost_kaloki_x" "$APPDIR/usr/bin/"*.so*; do
+for f in "$APPDIR/usr/bin/outpost_kaloki_x" "$APPDIR/usr/bin/outpost_kaloki_x_game" "$APPDIR/usr/bin/"*.so*; do
   if LD_LIBRARY_PATH="$APPDIR/usr/bin:$APPDIR/usr/lib" ldd "$f" | grep 'not found'; then
     echo "error: $f needs a library that is not there" >&2
     exit 1

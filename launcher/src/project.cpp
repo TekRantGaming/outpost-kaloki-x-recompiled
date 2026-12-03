@@ -6,6 +6,24 @@
 
 #include <trg/launcher3.h>
 
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shlobj.h>
+#endif
+
 #include "logo_png.h"
 
 namespace {
@@ -32,7 +50,6 @@ std::vector<OtherProject> OtherProjects() {
                            trials_hero = base + "Trials-ReVolution-Collection/main/docs/steam/hero.png",
                            birds_wide = base + "angry-birds-re-hatched-collection/main/docs/steam/wide.png",
                            birds_hero = base + "angry-birds-re-hatched-collection/main/docs/steam/hero.png",
-                           bf_hero = base + "Battlefield-1943-Reborn/main/docs/images/readme/hero.png",
                            avp_header = base + "avp-evolution-pc-edition/main/docs/images/header.jpg";
   const std::vector<OtherProject>& trg = trg::hub::TrgProjects();
   auto from_trg = [&](const char* repo) {
@@ -42,7 +59,10 @@ std::vector<OtherProject> OtherProjects() {
   };
   return {
       // Pinned, in this order.
-      {"Battlefield 1943 Reborn", "TekRantGaming", "Battlefield-1943-Reborn", bf_hero.c_str(), bf_hero.c_str()},
+      // Its SteamGridDB art (Battlefield 1943, game 5248468): the wide Reborn grid and the game's hero.
+      {"Battlefield 1943 Reborn", "TekRantGaming", "Battlefield-1943-Reborn",
+       "https://cdn2.steamgriddb.com/grid/ebd0afd3781bb3e963025fae35e53ffd.png",
+       "https://cdn2.steamgriddb.com/hero/aa826555e21b7c95a06600456effd501.png"},
       from_trg("king-kong-recompiled"),
       // Shuffled.
       {"AVP Evolution PC Edition", "TekRantGaming", "avp-evolution-pc-edition", avp_header.c_str(),
@@ -64,11 +84,114 @@ std::vector<OtherProject> OtherProjects() {
   };
 }
 
+// Players coming from v1.x (one program that was launcher and game, its data in Documents). v1.x's updater installs
+// this release over the v1.x folder (it takes the folder holding outpost_kaloki_x.exe: this launcher), and some
+// players unzip v2 where v1 was. Once, before the launcher starts (never under RecompLauncher, whose data folder
+// is its own):
+//  - v1.x's installed game (game\ beside the program) moves to games\outpost_kaloki_x\game: Set up then only asks
+//    for the title update, which v1.x did not use;
+//  - v1.x's settings file moves beside the game (the game still reads its v1.x keys, okx/src/settings.cpp);
+//  - v1.x's saves and options are COPIED in from its user folder (Documents\outpost_kaloki_x on Windows,
+//    ~/.local/share/outpost_kaloki_x on Linux), which is only read, when this copy has none of its own;
+//  - v1.x's leftover program files (its old exe kept as .old, rexruntime.dll, rexgpu-xenos.dll, README.txt) go.
+// What happened is written to v1-import.txt beside the game.
+namespace fs = std::filesystem;
+
+fs::path V1UserFolder() {
+#if defined(_WIN32)
+  PWSTR docs = nullptr;
+  fs::path out;
+  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)) && docs) out = fs::path(docs) / "outpost_kaloki_x";
+  CoTaskMemFree(docs);
+  return out;
+#else
+  // v1.x's SDK kept it in the XDG data folder (librexruntime.so: XDG_DATA_HOME, else ~/.local/share).
+  if (const char* xdg = std::getenv("XDG_DATA_HOME"); xdg && *xdg) return fs::path(xdg) / "outpost_kaloki_x";
+  const char* home = std::getenv("HOME");
+  return home && *home ? fs::path(home) / ".local" / "share" / "outpost_kaloki_x" : fs::path();
+#endif
+}
+
+bool IsXuid(const std::string& name) {
+  if (name.size() != 16) return false;
+  for (char c : name)
+    if (!std::isxdigit(static_cast<unsigned char>(c))) return false;
+  return true;
+}
+
+bool HasSaves(const fs::path& user) {
+  std::error_code ec;
+  if (fs::exists(user / "584107DB" / "profile", ec)) return true;
+  for (const auto& e : fs::directory_iterator(user, ec))
+    if (IsXuid(e.path().filename().string()) && fs::exists(e.path() / "584107DB" / "00000001", ec)) return true;
+  return false;
+}
+
+void MigrateFromV1() {
+  if (const char* rl = std::getenv("RECOMPLAUNCHER"); rl && *rl) return;
+  fs::path v1, game;
+#if defined(_WIN32)
+  wchar_t exe[MAX_PATH];
+  if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) return;
+  v1 = fs::path(exe).parent_path();
+  game = v1 / "games" / "outpost_kaloki_x";
+#else
+  const char* appimage = std::getenv("APPIMAGE");
+  if (!appimage || !*appimage) return;  // only the AppImage had a v1.x
+  v1 = fs::path(appimage).parent_path();
+  game = v1 / "OutpostKalokiX" / "games" / "outpost_kaloki_x";
+#endif
+  std::error_code ec;
+  const fs::path report = game / "v1-import.txt";
+  if (fs::exists(report, ec)) return;
+  std::string done;
+  // The installed game and the settings.
+  if (fs::exists(v1 / "game" / "default.xex", ec) && !fs::exists(game / "game", ec)) {
+    fs::create_directories(game, ec);
+    fs::rename(v1 / "game", game / "game", ec);
+    if (!ec) done += "game files moved from " + (v1 / "game").u8string() + "\n";
+  }
+  if (fs::exists(v1 / "outpost_kaloki_x.toml", ec) && !fs::exists(game / "outpost_kaloki_x.toml", ec)) {
+    fs::create_directories(game, ec);
+    fs::rename(v1 / "outpost_kaloki_x.toml", game / "outpost_kaloki_x.toml", ec);
+    if (!ec) done += "settings moved from " + (v1 / "outpost_kaloki_x.toml").u8string() + "\n";
+  }
+  // Saves and options: copied, the v1.x folder is left as it is.
+  const fs::path from = V1UserFolder(), user = game / "user";
+  if (!from.empty() && fs::exists(from / "584107DB", ec) && !HasSaves(user)) {
+    std::vector<std::pair<fs::path, fs::path>> parts = {{from / "584107DB", user / "584107DB"}};
+    for (const auto& e : fs::directory_iterator(from, ec)) {
+      const std::string name = e.path().filename().string();
+      if (IsXuid(name) && name != "0000000000000000" && fs::exists(e.path() / "584107DB", ec))
+        parts.push_back({e.path() / "584107DB", user / name / "584107DB"});
+    }
+    for (const auto& [a, b] : parts) {
+      if (!fs::exists(a, ec)) continue;
+      fs::create_directories(b, ec);
+      fs::copy(a, b, fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+      done += (ec ? "could not copy " : "saves copied from ") + a.u8string() + "\n";
+    }
+  }
+#if defined(_WIN32)
+  // v1.x's program files, only where v1.x's runtime shows it was there.
+  if (fs::exists(v1 / "rexruntime.dll", ec)) {
+    for (const char* f : {"outpost_kaloki_x.exe.old", "rexruntime.dll", "rexgpu-xenos.dll", "rexruntime.dll.old",
+                          "rexgpu-xenos.dll.old", "README.txt", "fpe.log"})
+      if (fs::remove(v1 / f, ec)) done += std::string("removed v1.x's ") + f + "\n";
+  }
+#endif
+  if (done.empty() && !fs::exists(game, ec)) return;  // nothing from v1.x, and nothing set up yet: look again later
+  fs::create_directories(game, ec);
+  std::ofstream(report) << "Outpost Kaloki X Recompiled " PROJECT_VERSION ": moving in from v1.x\n"
+                        << (done.empty() ? std::string("nothing from v1.x found\n") : done);
+}
+
 trg::launcher3::ProjectConfig OutpostKalokiX() {
   trg::launcher3::ProjectConfig p;
   p.name = "Outpost Kaloki X Recompiled";
   p.id = "outpost_kaloki_x_recompiled";
   p.version = PROJECT_VERSION;  // from CMake
+  p.window_title = "Outpost Kaloki X Recompiled " PROJECT_VERSION;
   p.home_line = "Build the station, keep the aliens happy";
   p.about =
       "Outpost Kaloki X for PC, a native recompilation of the Xbox Live Arcade game made with the ReXGlue SDK. It "
@@ -82,7 +205,7 @@ trg::launcher3::ProjectConfig OutpostKalokiX() {
   static const std::string art = std::string(kRaw) + "outpost-kaloki-x-recompiled/main/docs/steam/";
   static const std::string cover = art + "cover.png", hero = art + "hero.png", logo = art + "logo.png";
   GameInfo game = {
-      "outpost_kaloki_x", "Outpost Kaloki X", "outpost_kaloki_x.exe", "OutpostKalokiXGame", 0x584107DB,
+      "outpost_kaloki_x", "Outpost Kaloki X", "outpost_kaloki_x_game.exe", "OutpostKalokiXGame", 0x584107DB,
       ImVec4(0.42f, 0.74f, 0.30f, 1.0f), "Run a space station for the strangest customers in the galaxy.",
       InstallSource::kPackage, 584107, cover.c_str(), hero.c_str(), logo.c_str(),
       "0.0.1.1", "184E782DEB7F52EC476A563C6BB17BC8B451259A58", "21,557,248 bytes",
@@ -112,13 +235,19 @@ trg::launcher3::ProjectConfig OutpostKalokiX() {
               "Adds The Swarm scenario."},
   };
   game.prepares_shaders = true;
+  // Built on the player's PC (nothing of the game ships): the game plays a short walk through its menus with a
+  // throwaway save folder in a small window, then writes a manifest the launcher checks before every Play
+  // (okx/src/shader_prepare.cpp).
+  game.verifies_shaders = true;
+  game.shader_args = {"--app.user_root={dir}/cache/shader-warmup", "--ui.fullscreen=false", "--ui.window_width=640",
+                      "--ui.window_height=360"};
   p.games = {game};
 
   // Releases: vX holds the launcher, packages-vX the files it installs (launcher2/README.md).
   p.repo = "TekRantGaming/outpost-kaloki-x-recompiled";
   p.packages_tag_prefix = "packages-v";
   p.launcher_zip = "OutpostKalokiX";
-  p.launcher_exe = "outpost_kaloki_x_launcher";
+  p.launcher_exe = "outpost_kaloki_x";  // the name v1.x had (launcher/CMakeLists.txt)
   p.linux_data_folder = "OutpostKalokiX";
 
   // The game side (okx/src): settings start with okx_, --okx_from_launcher=true turns on return to launcher.
@@ -127,7 +256,8 @@ trg::launcher3::ProjectConfig OutpostKalokiX() {
   p.test_background_env = "OKX_TEST_BACKGROUND";
   p.release_server_env = "OKX_RELEASE_SERVER";
   p.features.render_quality = false;      // no upscaler modes in this port
-  p.features.achievement_toasts = false;  // the SDK's own achievement pop up
+  p.features.achievement_toasts = false;  // the SDK's own achievement pop up...
+  p.features.achievement_chime = true;    // ...with the TRG chime (okx/src/achievement_chime.cpp)
   p.features.output_resolution = false;   // Window size and Render resolution rows
 
   p.discord_url = "https://discord.gg/8eakYSvBZS";
@@ -142,4 +272,7 @@ trg::launcher3::ProjectConfig OutpostKalokiX() {
 
 }  // namespace
 
-int main(int argc, char** argv) { return trg::launcher3::Run(OutpostKalokiX(), argc, argv); }
+int main(int argc, char** argv) {
+  MigrateFromV1();
+  return trg::launcher3::Run(OutpostKalokiX(), argc, argv);
+}

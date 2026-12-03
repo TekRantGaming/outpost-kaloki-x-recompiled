@@ -24,11 +24,24 @@ The sections after this one are the v1.x notes; where they disagree, this one is
 - **Portable**: the launcher, the game and all they write (game files, add-ons, settings, saves, logs, shader and
   driver caches) stay in the unzipped folder. Linux: in `OutpostKalokiX` beside the AppImage, or inside the unpacked
   folder; AppRun points `MESA_SHADER_CACHE_DIR` and `__GL_SHADER_DISK_CACHE_PATH` there too.
-- **Shaders**: `okx/src/shader_prepare.cpp` runs the game hidden after setup until the shipped pipeline list
-  (`okx/shaders/<api>`) is built. D3D12 and Vulkan use the same `584107DB.xsh` name with different header versions
-  and each wipes the other's, so the lists are per API: `d3d12` ships in the Windows zip, `vulkan` in the AppImage.
-  The game draws very few shaders (it is 2D), so the lists are small (19 pipelines). An empty store is marked done
-  after 60 frames, any store after 600.
+- **Shaders** (nothing ships): after setup the launcher runs the game with `--okx_prepare_shaders` in a 640x360
+  window with a throwaway save folder (`cache/shader-warmup`, removed after); the game plays a built-in input script
+  through the menus and a scenario for 82 s (`okx/src/shader_prepare.cpp`, `WarmupScript`), which builds all 19
+  pipelines. At exit (`OnRelease`) the game writes `cache/shaders/shader-manifest.txt`: each store file's length and
+  FNV-1a 64 hash. Before every Play the launcher (`GameInfo::verifies_shaders`, launcher2/src/shaders.cpp) checks the
+  stores against it and prepares again if one is missing or damaged; the game also deletes a store that does not
+  match at start, and then writes no manifest, so the launcher rebuilds it fully next time.
+- **Window title**: `ui.title` / `ProjectConfig::window_title` = "Outpost Kaloki X Recompiled <version>".
+- **Exe names**: the launcher is `outpost_kaloki_x(.exe)` (v1.x's game name) and the game `outpost_kaloki_x_game`, so
+  v1.x's updater (which takes the first `*-windows-x64.zip` of the newest release, finds `outpost_kaloki_x.exe` in it
+  and restarts that) installs the whole v2 folder and restarts into the v2 launcher. `MigrateFromV1`
+  (launcher/src/project.cpp) then moves v1's `game/` and `outpost_kaloki_x.toml` into
+  `games/outpost_kaloki_x`, copies saves from `Documents\outpost_kaloki_x` (Linux: `${XDG_DATA_HOME:-~/.local/share}/outpost_kaloki_x`) when v2 has none, and removes v1's
+  leftovers (`rexruntime.dll`, `rexgpu-xenos.dll`, `*.old`). Tested with a harness built from v1.1.1's updater.
+  **Publish order**: `packages-vX` first, then `vX` last, so `vX` is newest for v1.x (both parse as X).
+- **Achievements**: the SDK draws the pop up; `okx/src/achievement_chime.cpp` restyles it as a 360 pill and plays
+  the TRG chime. `okx/src/recomp_achievements.cpp` passes unlocks to RecompLauncher when
+  `third_party/rl-achievements` (github.com/elripalda/RecompAchievements) is checked out; without it, stubs.
 - **RecompLauncher**: `recomplauncher.json` (validated against the schema). Prepare runs the launcher with
   `--prepare --game= --update= --dlc1..5=`, which installs, builds shaders and writes
   `{data}/outpost_kaloki_x_recompiled.prepared`; `--play` starts the game and returns its exit code (4 not
@@ -38,9 +51,13 @@ The sections after this one are the v1.x notes; where they disagree, this one is
 - **Releases**: `tools\make_release.ps1 -Version X` writes `dist\vX\` (players zip, plus `packages\` for the
   `packages-vX` release the launcher updates from, never marked latest); `tools/linux/build_linux.sh` and
   `tools/linux/build_appimage.sh X <appimagetool>` write the AppImage and tarball. VirusTotal before publishing.
-- **Tested**: Windows (RecompLauncher route and the launcher's own install, all 5 packs, shipped d3d12 list loads),
-  WSL (llvmpipe), ROG Ally on Bazzite (RADV: 19 Vulkan pipelines prepared, steady 60 fps, nothing written outside the
-  data folder).
+- **Tested**: Windows (RecompLauncher route and the launcher's own install, all 5 packs; shaders built on the PC: 19
+  d3d12 pipelines, loaded at the next start, a damaged store rebuilt before Play), v1.1.1's updater (harness built
+  from its source) to v2 on Windows with the migration, the launcher's own Download through a local fake GitHub,
+  v1.1.1 AppImage to v2 in WSL (game, settings and saves moved in), ROG Ally on Bazzite (RADV: 19 Vulkan pipelines
+  built in the 82 s warm-up, steady 60 fps, damaged store rebuilt, nothing written outside the data folder).
+  Not yet: a real achievement unlock (chime), the Recomp Achievements build (needs third_party/rl-achievements), a
+  v2 to v2.x self-update, macOS (needs a Mac to build and test on).
 
 ## Game
 - Package: XBLA STFS `LIVE` file (supply your own dump)

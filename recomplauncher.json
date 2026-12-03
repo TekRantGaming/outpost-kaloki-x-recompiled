@@ -119,7 +119,7 @@
   ],
   "prepare": {
     "program": [
-      "outpost_kaloki_x_launcher.exe",
+      "outpost_kaloki_x.exe",
       "OutpostKalokiX-x86_64.AppImage"
     ],
     "args": [
@@ -140,7 +140,7 @@
   },
   "start": {
     "program": [
-      "outpost_kaloki_x_launcher.exe",
+      "outpost_kaloki_x.exe",
       "OutpostKalokiX-x86_64.AppImage"
     ],
     "args": [
