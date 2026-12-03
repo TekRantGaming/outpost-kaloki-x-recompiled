@@ -15,6 +15,8 @@
 //     --okx_prepare_shaders=true --okx_shader_progress=<file>. The game starts as
 //     usual but muted, the renderer compiles the stored pipelines, and once the
 //     runtime logs that it created them the game writes "done" and exits with 0.
+//     A store with no pipelines logs nothing, so then the game is done once it
+//     draws (the renderer reads the store before the first frame).
 //     The progress file (rewritten whole through a temporary file):
 //       state = running | done | failed
 //       stage = <what is happening now>
@@ -111,14 +113,15 @@ fs::path ShippedFolder() {
   return rex::platform::GetExecutableFolder() / "shaders";
 }
 
-// Watches the log for the runtime's "Created N graphics pipelines ... from the storage".
+// Watches the log for the runtime's "Created N graphics pipelines ... from the storage" (Direct3D 12) or
+// "Created N graphics pipelines from Vulkan storage".
 class PrepareSink : public rex::log::ILogSink {
  public:
   void Write(const rex::log::Message& m) override {
     if (done_) return;
     const std::string_view t = m.text;
-    if (t.find("graphics pipelines") != std::string_view::npos && t.find("from the storage") != std::string_view::npos &&
-        t.rfind("Created", 0) == 0) {
+    if (t.rfind("Created", 0) == 0 && t.find("graphics pipelines") != std::string_view::npos &&
+        (t.find("from the storage") != std::string_view::npos || t.find("from Vulkan storage") != std::string_view::npos)) {
       done_ = true;
     }
   }
@@ -129,6 +132,16 @@ class PrepareSink : public rex::log::ILogSink {
 PrepareSink g_sink;
 rex::ScopeGuard g_sink_guard;
 std::atomic<bool> g_watching{false};
+bool g_store_has_pipelines = false;
+std::atomic<int> g_frames{0};
+
+// True when a pipeline store file (*.xpso) holds more than its header.
+bool StoreHasPipelines() {
+  std::error_code ec;
+  for (const auto& e : fs::directory_iterator(ShaderFolder() / "shareable", ec))
+    if (e.path().extension() == ".xpso" && e.is_regular_file(ec) && e.file_size(ec) > 64) return true;
+  return false;
+}
 
 }  // namespace
 
@@ -169,6 +182,8 @@ void BeginShaderPreparation() {
   REXLOG_INFO("OKX: preparing shaders for the launcher's shader screen");
   Progress().Step("Reading the shader list");
   Progress().Step("Compiling shaders for your graphics card");
+  g_store_has_pipelines = StoreHasPipelines();
+  if (!g_store_has_pipelines) REXLOG_INFO("OKX: the shader list is empty, nothing to compile");
   g_sink_guard = rex::GetLogger().AddSink(g_sink);
   g_watching = true;
   // A start that never reaches the storage (no window, a driver error) must not
@@ -189,7 +204,11 @@ void BeginShaderPreparation() {
 }
 
 void OnGuestFrame() {
-  // Nothing per frame yet: the storage compiles on the renderer's own thread.
+  // The storage compiles on the renderer's own thread before it draws. The log line ends the wait; without one
+  // (an empty store, or a runtime that words it differently) drawing for a while means the store was read.
+  if (!g_watching || g_sink.done_) return;
+  const int frames = ++g_frames;
+  if ((!g_store_has_pipelines && frames >= 60) || frames >= 600) g_sink.done_ = true;
 }
 
 }  // namespace okx

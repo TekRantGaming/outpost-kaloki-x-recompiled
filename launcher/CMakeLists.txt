@@ -1,0 +1,27 @@
+# Outpost Kaloki X's launcher: TRG Launcher 3.0 (one game), portable, with RecompLauncher's --prepare and --play.
+cmake_minimum_required(VERSION 3.20)
+project(okx_launcher VERSION 2.0.0 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(TRG_LAUNCHER_STANDALONE ON CACHE BOOL "" FORCE)
+set(TRG_LAUNCHER_2 ON CACHE BOOL "" FORCE)
+set(TRG_LAUNCHER_3 ON CACHE BOOL "" FORCE)
+set(TRG_LAUNCHER_BUILD_DEMO OFF CACHE BOOL "" FORCE)
+set(TRG_LAUNCHER2_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
+set(TRG_LAUNCHER3_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
+add_subdirectory(../third_party/trg-launcher trg-launcher)
+
+string(REPLACE "." "," _commas "${PROJECT_VERSION}")
+if(WIN32)
+  add_executable(outpost_kaloki_x_launcher WIN32 src/project.cpp src/launcher.rc)
+else()
+  add_executable(outpost_kaloki_x_launcher src/project.cpp)
+endif()
+target_link_libraries(outpost_kaloki_x_launcher PRIVATE trg::launcher3)
+target_compile_definitions(outpost_kaloki_x_launcher PRIVATE PROJECT_VERSION="${PROJECT_VERSION}"
+  PROJECT_VERSION_COMMAS=${_commas},0)
+if(MSVC)
+  target_compile_options(outpost_kaloki_x_launcher PRIVATE /W4 /utf-8 /permissive-)
+  target_link_options(outpost_kaloki_x_launcher PRIVATE /ENTRY:mainCRTStartup)
+endif()
