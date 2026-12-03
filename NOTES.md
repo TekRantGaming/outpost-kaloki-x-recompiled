@@ -274,6 +274,13 @@ there from an XBLA package); `run.bat` points at `okx\assets` instead.
      (also the game's) has only bitmap entries (`tools/make_ico.py`); ImGui's own Win32 clipboard and IME code off (SDL
      does both); full version info (`launcher.rc`, `game.rc`: InternalName, LegalCopyright) and an application manifest
      (`launcher/src/launcher.manifest`). Launcher: 3.7 MB, entropy 6.67, no 64 KB window above 7.2.
+     Result: 1/54, SecureAge alone (Microsoft and Trapmine clean). For comparison the v1.1.1 launcher now scores
+     many engines (`Gen:Variant.Application.Lazy`: BitDefender, GData, Emsisoft, ALYac and others).
+  4. Then: built like ordinary release software (`launcher/CMakeLists.txt`): /guard:cf and /CETCOMPAT, a PE checksum
+     (/RELEASE), a CodeView record naming the PDB (/DEBUG /PDBALTPATH:%_PDB%, PDB not shipped), and SDL's unused
+     subsystems off (haptic, power, sensor, locale, misc, renderer, filesystem). 3.3 MB.
+- SecureAge (APEX) flagged every build; it reviews false positives only through its own report page (a zipped
+  sample, with the VirusTotal link).
 - Before a release: check imports (pefile) and the entropy windows of every shipped binary against the last clean
   one, and put every file through VirusTotal before publishing.
 - The lasting fixes are outside the code: submit each flagged file to Microsoft (WDSI, "Software developer", false

@@ -26,7 +26,7 @@ You can also download v2.0 fresh: unzip it to a new folder and run **Set up**.
 You need your own Outpost Kaloki X Xbox Live Arcade package (title ID `584107DB`) and Title Update 2; see the README. **No game files are included.**
 
 ### SHA-256 and VirusTotal
-- `OutpostKalokiX-v2.0.0-windows-x64.zip`: `2b295e42d6105ac0a69eb3ac7bf05247227e08c2ea4d6a2c27c558969fffca70` ([VirusTotal](https://www.virustotal.com/gui/file/2b295e42d6105ac0a69eb3ac7bf05247227e08c2ea4d6a2c27c558969fffca70))
+- `OutpostKalokiX-v2.0.0-windows-x64.zip`: `7b0effb1cffaa787689bba02e6b50ea13b75a71ec5f6ecc2c0c730638e8d376b` ([VirusTotal](https://www.virustotal.com/gui/file/7b0effb1cffaa787689bba02e6b50ea13b75a71ec5f6ecc2c0c730638e8d376b))
 - `OutpostKalokiX-v2.0.0-linux-x86_64.AppImage`: `673d423f1cdc93d0abe3eb645d0cfbce2ab785da2347ca2a15a4a8dd7afdb7f4` ([VirusTotal](https://www.virustotal.com/gui/file/673d423f1cdc93d0abe3eb645d0cfbce2ab785da2347ca2a15a4a8dd7afdb7f4))
 - `OutpostKalokiX-v2.0.0-linux-x86_64.tar.xz`: `11eb5c7ff00022a5e0865baf8ecbf6ded98b19f0ebdee6c5468e55b15cf0247f` ([VirusTotal](https://www.virustotal.com/gui/file/11eb5c7ff00022a5e0865baf8ecbf6ded98b19f0ebdee6c5468e55b15cf0247f))
 

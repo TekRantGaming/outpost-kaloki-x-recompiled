@@ -13,6 +13,17 @@ set(TRG_LAUNCHER3_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
 # SDL2 stays inside the launcher (TRG_LAUNCHER_SDL2_SHARED off): a DLL of our own would be one more unsigned binary
 # for Smart App Control, and Defender scored the build with SDL2.dll worse, not better.
 set(TRG_LAUNCHER_SDL2_SHARED OFF CACHE BOOL "" FORCE)
+# Only the SDL the launcher uses (video, events, game controllers, audio playback): what it never calls is left out
+# rather than linked in, so the exe carries no power, haptic, sensor, locale, URL or Direct3D renderer code.
+foreach(_off SDL_HAPTIC SDL_POWER SDL_SENSOR SDL_LOCALE SDL_MISC SDL_RENDER SDL_RENDER_D3D SDL_FILESYSTEM)
+  set(${_off} OFF CACHE BOOL "" FORCE)
+endforeach()
+# Built like ordinary release software, which machine learning antivirus scores compare against: Control Flow Guard
+# and CET shadow stacks, a PE checksum, and a CodeView debug record naming the PDB (the PDB itself is not shipped).
+if(MSVC)
+  add_compile_options(/guard:cf /Zi)
+  add_link_options(/guard:cf /CETCOMPAT /RELEASE /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%)
+endif()
 add_subdirectory(../third_party/trg-launcher trg-launcher)
 
 string(REPLACE "." "," _commas "${PROJECT_VERSION}")
