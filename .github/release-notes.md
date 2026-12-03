@@ -42,5 +42,3 @@ Clean scans for this release:
 The same hashes are in `SHA256SUMS.txt` in the release.
 
 Bug reports and news: [TekRantGaming Discord](https://discord.gg/8eakYSvBZS)
-
-This build was made with AI (Claude Code). See the README for details.
