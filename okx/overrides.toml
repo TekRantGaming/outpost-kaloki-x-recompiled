@@ -1,7 +1,4 @@
-# Manual analysis fixes for Outpost Kaloki X (default.xex)
-
+# Hand made analysis fixes for the title update's code (0.0.2.1). None needed with
+# SDK v0.12: the comparator v0.10 split (now sub_82073968) and the vtable only
+# target (now sub_82295570) are found whole by the SDK's own analysis.
 [functions]
-# Only reachable via the this-adjusting thunk sub_8229A6E8 (vtable slot); gap after sub_82294C68.
-0x82294C98 = { end = 0x82294D60 }
-# Comparator reached only through a function pointer; analysis split it at 0x82073680.
-0x82073660 = { end = 0x820736B0 }

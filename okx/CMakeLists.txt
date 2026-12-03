@@ -1,42 +1,38 @@
-# outpost_kaloki_x - ReXGlue Recompiled Project
-#
-# SDK boilerplate lives in generated/rexglue.cmake.
+# Outpost Kaloki X: the game, recompiled from the Xbox Live Arcade executable with
+# its title update (v2) by the ReXGlue SDK. The launcher is a separate project
+# (../launcher) that installs the player's files and starts this program.
 
 cmake_minimum_required(VERSION 3.25)
-project(outpost_kaloki_x VERSION 1.1.1 LANGUAGES CXX)
+project(outpost_kaloki_x VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-include(generated/rexglue.cmake)
+find_package(rexglue 0.12.0 REQUIRED CONFIG)
+rexglue_project(outpost_kaloki_x OUTPUT_DIR generated/default)
 
-# Sources
-set(OUTPOSTKALOKIX_SOURCES
-    src/main.cpp
-    src/fpe_guard.cpp
-    src/frame_stats.cpp
-    src/sampler.cpp
+# Hooks and host code. OBJECT, never STATIC: an archive drops the strong hook
+# symbols because the generated code already defines the weak ones.
+set(OKX_HOST_SOURCES
     src/settings.cpp
-    src/input_remap.cpp
-    src/launcher.cpp
-    src/platform.cpp
-    src/stfs.cpp
-    src/art.cpp
-    src/overlay.cpp
-    src/toast.cpp
-    src/updater.cpp
+    src/paths.cpp
+    src/hooks_input.cpp
+    src/hooks_frame.cpp
+    src/launcher_link.cpp
+    src/shader_prepare.cpp
+    src/addons.cpp
 )
+add_library(outpost_kaloki_x_common OBJECT ${OKX_HOST_SOURCES})
+rexglue_setup_host_library(outpost_kaloki_x_common)
+target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_VERSION="${PROJECT_VERSION}")
 
 if(WIN32)
-    add_executable(outpost_kaloki_x WIN32 ${OUTPOSTKALOKIX_SOURCES})
+  add_executable(outpost_kaloki_x WIN32 src/main.cpp)
 else()
-    add_executable(outpost_kaloki_x ${OUTPOSTKALOKIX_SOURCES})
+  add_executable(outpost_kaloki_x src/main.cpp)
+  # Libraries shipped beside the program (AppImage, tarball, RecompLauncher's unpacked folder).
+  set_target_properties(outpost_kaloki_x PROPERTIES BUILD_RPATH "$ORIGIN;$ORIGIN/lib" INSTALL_RPATH "$ORIGIN;$ORIGIN/lib")
 endif()
-
-rexglue_setup_target(outpost_kaloki_x GPU_PLUGINS xenos)
-
-# The port's version (shown in the launcher, compared with GitHub releases).
+rexglue_setup_target(outpost_kaloki_x)
+target_link_libraries(outpost_kaloki_x PRIVATE outpost_kaloki_x_common)
 target_compile_definitions(outpost_kaloki_x PRIVATE OKX_VERSION="${PROJECT_VERSION}")
-if(WIN32)
-    target_link_libraries(outpost_kaloki_x PRIVATE winhttp)
-endif()
