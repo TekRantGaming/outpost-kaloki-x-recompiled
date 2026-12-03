@@ -13,10 +13,12 @@ BEGIN
     BLOCK "080904B0"
     BEGIN
       VALUE "CompanyName", "TekRantGaming"
-      VALUE "FileDescription", "Outpost Kaloki X Recompiled"
+      VALUE "FileDescription", "Outpost Kaloki X Recompiled launcher"
       VALUE "FileVersion", PROJECT_VERSION
       VALUE "ProductName", "Outpost Kaloki X Recompiled"
       VALUE "ProductVersion", PROJECT_VERSION
+      VALUE "InternalName", "outpost_kaloki_x"
+      VALUE "LegalCopyright", "Copyright (C) 2026 TekRantGaming. Outpost Kaloki X (C) NinjaBee."
       VALUE "OriginalFilename", "outpost_kaloki_x.exe"
     END
   END

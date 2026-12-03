@@ -42,6 +42,18 @@
 #include <thread>
 #include <vector>
 
+#include <SDL3/SDL.h>
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+#include <iterator>
+
 #include <rex/app/app.h>
 #include <rex/logging/logger.h>
 #include <rex/path_settings.h>
@@ -129,6 +141,24 @@ fs::path StoreFolder() { return ShaderFolder() / "shareable"; }
 fs::path ManifestPath() { return ShaderFolder() / "shader-manifest.txt"; }
 // The save folder the launcher gives the warm-up, so it never touches the player's saves (launcher/src/project.cpp).
 fs::path WarmupUserFolder() { return CacheRoot() / "shader-warmup"; }
+
+// The warm-up draws in a window nobody sees: the launcher's shader screen shows the progress. Hidden as soon as the
+// window exists, and again whenever anything shows it (the renderer keeps drawing into a hidden window).
+bool SDLCALL HideShownWindow(void*, SDL_Event* event) {
+  if (event->type == SDL_EVENT_WINDOW_SHOWN)
+    if (SDL_Window* window = SDL_GetWindowFromID(event->window.windowID)) SDL_HideWindow(window);
+  return true;
+}
+
+// Any window still showing once the game runs (the watch catches every later one).
+void HideWarmupWindow() {
+  int count = 0;
+  if (SDL_Window** windows = SDL_GetWindows(&count)) {
+    for (int i = 0; i < count; ++i) SDL_HideWindow(windows[i]);
+    SDL_free(windows);
+  }
+  REXLOG_INFO("OKX: warm-up window hidden ({} window(s))", count);
+}
 
 bool SamePath(const fs::path& a, const fs::path& b) {
   std::error_code ec;
@@ -283,6 +313,7 @@ void BeginShaderPreparation() {
   const int seconds = g_with_presses ? kWarmupSeconds : kIdleSeconds;
   REXLOG_INFO("OKX: building shaders ({}, {} s)", g_with_presses ? "menu walk" : "title screen only", seconds);
   Progress().Step("Starting the game");
+  HideWarmupWindow();
   std::thread([seconds] {
     const int64_t start = NowMs();
     // A start that never draws (no window, a driver error) must not leave the shader screen waiting for ever.
@@ -305,6 +336,26 @@ void BeginShaderPreparation() {
     REXLOG_INFO("OKX: shader warm-up finished");
     rex::app::RequestShutdown(0);  // FinishShaderCache reports done once the store is closed
   }).detach();
+}
+
+// --okx_prepare_shaders=true (or okx.prepare_shaders), as the launcher passes it: on Windows the value is quoted
+// ("true"), on Linux each argument stands alone.
+bool WarmupOnCommandLine() {
+#if defined(_WIN32)
+  std::string line;
+  for (const wchar_t* c = GetCommandLineW(); *c; ++c) line += *c < 128 ? char(*c) : '?';
+#else
+  std::ifstream f("/proc/self/cmdline", std::ios::binary);
+  std::string line((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+#endif
+  line.erase(std::remove(line.begin(), line.end(), '"'), line.end());
+  return line.find("prepare_shaders=true") != std::string::npos;
+}
+
+void HideWindowsFromStart() {
+  if (!WarmupOnCommandLine()) return;
+  // Called synchronously inside SDL's show call, so the window is hidden before it is ever drawn on screen.
+  SDL_AddEventWatch(HideShownWindow, nullptr);
 }
 
 void OnGuestFrame() {

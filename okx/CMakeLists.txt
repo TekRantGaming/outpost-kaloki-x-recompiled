@@ -36,8 +36,14 @@ if(EXISTS "${_rl_ach}/CMakeLists.txt")
 else()
   target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_RECOMP_ACHIEVEMENTS=0)
 endif()
-if(NOT WIN32 AND TARGET SDL3::SDL3-shared)
-  target_link_libraries(outpost_kaloki_x_common PRIVATE SDL3::SDL3-shared)  # the achievement chime's sound
+# SDL3 is the SDK's own (SDL3.dll / libSDL3.so ship with it): the achievement chime's sound on Linux, and hiding the
+# window of the shader warm-up (shader_prepare.cpp).
+if(TARGET SDL3::SDL3-shared)
+  target_link_libraries(outpost_kaloki_x_common PRIVATE SDL3::SDL3-shared)
+elseif(TARGET SDL3::SDL3)
+  target_link_libraries(outpost_kaloki_x_common PRIVATE SDL3::SDL3)
+else()
+  message(FATAL_ERROR "The SDK's SDL3 target is missing")
 endif()
 target_compile_definitions(outpost_kaloki_x_common PRIVATE OKX_VERSION="${PROJECT_VERSION}"
   OKX_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (OKX_DEV_INPUT, OKX_DUMP_IMAGE) in test builds only

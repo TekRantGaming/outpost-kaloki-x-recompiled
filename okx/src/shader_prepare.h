@@ -7,6 +7,10 @@ namespace okx {
 // Started by the launcher's shader screen (--okx_prepare_shaders, --okx_shader_progress).
 bool PreparingShaders();
 
+// Before the window opens (OnConfigure, before the command line is applied, so it reads the command line itself):
+// in prepare mode every window the game shows is hidden at once. The launcher's shader screen is what players see.
+void HideWindowsFromStart();
+
 // Before the renderer opens its storage: deletes another version's shader cache, and a store that no longer
 // matches its manifest (damaged or partly missing), so it is built again.
 void PrepareShaderCache();

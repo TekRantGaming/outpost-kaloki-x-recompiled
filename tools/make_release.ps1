@@ -34,7 +34,7 @@ foreach ($f in 'okx\CMakeLists.txt', 'launcher\CMakeLists.txt') {
   if ($text -notmatch "VERSION $([regex]::Escape($Version))\b") { throw "$f is not at version $Version" }
 }
 $parts = @(
-  @{ Folder = 'OutpostKalokiX'; Files = @((Join-Path $launcherBuild 'outpost_kaloki_x.exe'), (Join-Path $launcherBuild 'SDL2.dll'), (Join-Path $root 'recomplauncher.json'));
+  @{ Folder = 'OutpostKalokiX'; Files = @((Join-Path $launcherBuild 'outpost_kaloki_x.exe'), (Join-Path $root 'recomplauncher.json'));
      Protect = @('games', 'cache', 'save-backups', 'outpost_kaloki_x_recompiled.txt', 'outpost_kaloki_x_recompiled.prepared') },
   @{ Folder = 'OutpostKalokiXGame'; Id = 'outpost_kaloki_x';
      Files = @(Get-ChildItem $gameBuild -File | Where-Object { ($_.Name -eq 'outpost_kaloki_x_game.exe' -or $_.Extension -eq '.dll') -and $_.Name -notmatch '^TracyClient' } | ForEach-Object FullName);

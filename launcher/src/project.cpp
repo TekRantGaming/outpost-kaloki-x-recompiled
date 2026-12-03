@@ -24,7 +24,6 @@
 #include <shlobj.h>
 #endif
 
-#include "logo_png.h"
 
 namespace {
 
@@ -198,8 +197,8 @@ trg::launcher3::ProjectConfig OutpostKalokiX() {
       "needs your own copy of the game and its Title Update 2. All five scenario packs work, in any mix.";
   p.made_by = "NinjaBee, 2007";
   p.region = "World";
-  p.logo_png = kOkxLogoPng;
-  p.logo_png_size = sizeof kOkxLogoPng;
+  // No built in logo: the single game Home draws the game's logo art (game.art_logo), and pictures packed inside the
+  // exe count against it with antivirus scores.
 
   // Art: this repo's own docs/steam pictures (there is no SteamGridDB entry). steamgriddb_id only names the cache.
   static const std::string art = std::string(kRaw) + "outpost-kaloki-x-recompiled/main/docs/steam/";

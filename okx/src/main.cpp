@@ -46,6 +46,7 @@ class OutpostKalokiXApp : public rex::app::TitleApp {
 
  protected:
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
+    okx::HideWindowsFromStart();
     if (auto r = settings.Register(okx::Settings()); !r) return r;
     okx::RegisterAliases(settings);
     okx::ApplyPortableRoot(settings);

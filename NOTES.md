@@ -24,13 +24,20 @@ The sections after this one are the v1.x notes; where they disagree, this one is
 - **Portable**: the launcher, the game and all they write (game files, add-ons, settings, saves, logs, shader and
   driver caches) stay in the unzipped folder. Linux: in `OutpostKalokiX` beside the AppImage, or inside the unpacked
   folder; AppRun points `MESA_SHADER_CACHE_DIR` and `__GL_SHADER_DISK_CACHE_PATH` there too.
-- **Shaders** (nothing ships): after setup the launcher runs the game with `--okx_prepare_shaders` in a 640x360
-  window with a throwaway save folder (`cache/shader-warmup`, removed after); the game plays a built-in input script
+- **Shaders** (nothing ships): after setup the launcher runs the game with `--okx_prepare_shaders` in a hidden
+  640x360 window with a throwaway save folder (`cache/shader-warmup`, removed after); the game plays a built-in input script
   through the menus and a scenario for 82 s (`okx/src/shader_prepare.cpp`, `WarmupScript`), which builds all 19
   pipelines. At exit (`OnRelease`) the game writes `cache/shaders/shader-manifest.txt`: each store file's length and
   FNV-1a 64 hash. Before every Play the launcher (`GameInfo::verifies_shaders`, launcher2/src/shaders.cpp) checks the
   stores against it and prepares again if one is missing or damaged; the game also deletes a store that does not
   match at start, and then writes no manifest, so the launcher rebuilds it fully next time.
+  The warm-up window never shows: the SDK creates and shows it before `OnInit`, so `OnConfigure` first calls
+  `okx::HideWindowsFromStart()`, which (only when `prepare_shaders=true` is on the command line, quotes stripped, as
+  the launcher quotes it on Windows) adds an SDL event watch that hides every window on `SDL_EVENT_WINDOW_SHOWN`;
+  `BeginShaderPreparation` hides them all again. Frames still run while hidden. The launcher sets
+  `SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0` only around starting the warm-up and clears it after, so Play is not affected.
+- **After preparing**, the "how to get back to the launcher" pop up offers Play, Game settings (opens the game's
+  settings in the launcher) and "Play, and don't show this again" (`App::Play`, three-button `Dash::Choose`).
 - **Window title**: `ui.title` / `ProjectConfig::window_title` = "Outpost Kaloki X Recompiled <version>".
 - **Exe names**: the launcher is `outpost_kaloki_x(.exe)` (v1.x's game name) and the game `outpost_kaloki_x_game`, so
   v1.x's updater (which takes the first `*-windows-x64.zip` of the newest release, finds `outpost_kaloki_x.exe` in it
@@ -256,16 +263,21 @@ there from an XBLA package); `run.bat` points at `okx\assets` instead.
 - The builder (`Build Outpost Kaloki X.bat`) stays in the repo for building from source; it is not released.
 
 ## Antivirus: keep the launcher exe plain (v2.0.0)
-- The first v2.0.0 launcher scored 2/55 on VirusTotal (SecureAge, Trapmine: machine learning scores; tagged
-  "obfuscated"). It had what such scores count against an exe that also downloads (WinHTTP), starts programs and
-  replaces its own files: compressed data (every icon size a PNG, a 250 KB PNG logo: entropy 7.96 to 7.99) and SDL2
-  linked in statically (`SetWindowsHookExW`, `GetAsyncKeyState`, raw input, keyboard state, clipboard: a keylogger's
-  imports; the playbook's chapter 10 has the same story from Battlefield 1943 Reborn).
-- Now: SDL2 is `SDL2.dll` beside the launcher (`TRG_LAUNCHER_SDL2_SHARED`, Windows), ImGui's own Win32 clipboard and
-  IME code is off (SDL does both), `launcher/src/icon.ico` has only bitmap entries (`tools/make_ico.py`), and the logo
-  is an uncompressed PNG (`launcher2/tools/png_to_header.py` stores pixels at deflate level 0). The launcher's USER32
-  imports went from 118 to 4; no 64 KB stretch of any shipped exe or DLL is above entropy 7.2.
-- Before a release: check imports (pefile) and entropy windows of every shipped binary against the last clean one.
+- Machine learning verdicts (`!ml`, SecureAge, Trapmine) score an exe that downloads (WinHTTP), starts programs and
+  replaces its own files higher when it also has compressed data or a keylogger's imports. What happened:
+  1. Static SDL2, PNG icon entries, a 250 KB PNG logo (entropy 7.96 to 7.99): 2/55, SecureAge + Trapmine
+     ("obfuscated"). Defender clean.
+  2. SDL2 as `SDL2.dll` beside the launcher, uncompressed logo: Defender `Trojan:Win32/Wacatac.C!ml` + SecureAge. Worse:
+     an extra unsigned DLL is also one more file for Smart App Control (playbook chapter 10). Undone.
+  3. Now: SDL2 static again (`TRG_LAUNCHER_SDL2_SHARED` OFF, forced in `launcher/CMakeLists.txt`); no embedded logo at
+     all (the single-game Home draws the art logo; `ProjectConfig::logo_png` is unused here); `launcher/src/icon.ico`
+     (also the game's) has only bitmap entries (`tools/make_ico.py`); ImGui's own Win32 clipboard and IME code off (SDL
+     does both); full version info (`launcher.rc`, `game.rc`: InternalName, LegalCopyright) and an application manifest
+     (`launcher/src/launcher.manifest`). Launcher: 3.7 MB, entropy 6.67, no 64 KB window above 7.2.
+- Before a release: check imports (pefile) and the entropy windows of every shipped binary against the last clean
+  one, and put every file through VirusTotal before publishing.
+- The lasting fixes are outside the code: submit each flagged file to Microsoft (WDSI, "Software developer", false
+  positive) and, longer term, code signing.
 
 ## Antivirus false positive (v1.0.1)
 - The official ReXGlue v0.10.0 `rexruntime.dll` (`e359209f...`) is flagged by Defender (`Wacatac.B!ml`, rexglue/rexglue-sdk#485).
